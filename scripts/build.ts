@@ -23,6 +23,8 @@ const dropZodLocales: Plugin = {
 const ROOT = join(import.meta.dirname, "..");
 const BUNDLES = [
   { entry: "scripts/validate-cases.ts", out: "plugins/qa-team-kit/scripts/validate-cases.mjs" },
+  { entry: "scripts/guard-hook.ts", out: "plugins/qa-team-kit/scripts/guard-hook.mjs" },
+  { entry: "scripts/guard.ts", out: "plugins/qa-team-kit/scripts/guard.mjs" },
 ];
 // The yaml package ships CommonJS for node, so the ESM bundle needs a real require.
 const BANNER = [

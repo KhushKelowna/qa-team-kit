@@ -33,11 +33,13 @@ Unit tests in `src/**/*.test.ts` name the ID they check, e.g.
 
 ## Configuration (`REQ-CFG`)
 
-- **REQ-CFG-001:** The plugin declares two options in `userConfig`, both relative to the project
-  root: `specs_dir`, the folder that holds the requirement specs (default `specs`), and
-  `cases_dir`, the folder that holds the test case YAML files (default `test-cases`).
-- **REQ-CFG-002:** Skills and agents refer to these folders only through `${user_config.specs_dir}`
-  and `${user_config.cases_dir}`, never by a fixed path.
+- **REQ-CFG-001:** The plugin declares these options in `userConfig`, all relative to the project
+  root: `specs_dir`, the folder that holds the requirement specs (default `specs`),
+  `cases_dir`, the folder that holds the test case YAML files (default `test-cases`),
+  `tests_dir`, the folder of automated tests (default `tests`), and `pages_dir`, the folder of
+  page objects (default `src/pages`).
+- **REQ-CFG-002:** Skills, agents and hooks refer to these folders only through
+  `${user_config.<option>}`, never by a fixed path.
 - **REQ-CFG-003:** Every `${user_config.KEY}` in a plugin file names an option that the plugin's
   `userConfig` declares.
 
@@ -129,10 +131,41 @@ spec-to-test-cases.
 - **REQ-DESIGN-005:** `examples/` holds a small synthetic project (specs and cases) that CI
   validates with the bundled validator.
 
+## Guardrails (`REQ-GUARD`)
+
+Ported from flaky-test-radar-e2e. They apply to JavaScript and TypeScript files (`.ts`, `.tsx`,
+`.js`, `.jsx`, `.mjs`, `.cjs`) under the project's tests folder and page objects folder, set by the
+options `tests_dir` (default `tests`) and `pages_dir` (default `src/pages`). Claude Code enforces
+them while editing (a `PreToolUse` hook) and CI can enforce them on every pull request with the
+bundled `guard.mjs`.
+
+- **REQ-GUARD-001:** No hard waits: `waitForTimeout`, `setTimeout` or a `sleep` helper. Wait for a
+  locator, a response or a web-first assertion instead.
+- **REQ-GUARD-002:** No skipped or focused tests: `.skip`, `.only` or `.fixme` on `test`, `it` or
+  `describe`.
+- **REQ-GUARD-003:** No hard-coded test data: no string literal passed to `fill`, `type`,
+  `pressSequentially` or `selectOption` (building a list with `Array(n).fill(...)` is fine), and no
+  absolute `http(s)://` URL. Values come from test data files or an API, and the base URL from
+  config.
+- **REQ-GUARD-004:** Locators in the tests folder go through page objects. Tests do not call
+  `page.locator`, `page.getByTestId` or other `page.getBy…` methods directly.
+- **REQ-GUARD-005:** Lines that are comments are ignored, so a rule can be explained in a comment.
+- **REQ-GUARD-006:** The hook blocks a Write, Edit or MultiEdit whose new text breaks a rule, and
+  tells Claude which rule and line. Files outside the two folders are not checked. A file path is
+  matched relative to the project root, and a folder matches at any depth (`tests/` also matches
+  `e2e/tests/`).
+- **REQ-GUARD-007:** The hook runs as `node guard-hook.mjs --tests <dir> --pages <dir>` from the
+  plugin's `hooks/hooks.json`, with no install. Hook input that is not a file edit is ignored. If
+  the hook itself fails (bad input, a bug), it reports the error without blocking, so a broken hook
+  can never lock Claude out of every file.
+- **REQ-GUARD-008:** `node guard.mjs --tests <dir> --pages <dir>` checks every guarded file in the
+  project, prints each violation as `file:line rule message`, and exits with code 1 if there is
+  any. `/qa-team-kit:guard` runs it and explains the results.
+
 ## Continuous integration (`REQ-CI`)
 
 - **REQ-CI-001:** Every pull request and every push to `main` runs lint, type check, unit tests,
   `npm run check:plugin`, `claude plugin validate --strict` on the marketplace and the plugin,
-  `npm run build -- --check`, and the bundled validator on `examples/`.
+  `npm run build -- --check`, and the bundled validator and guard on `examples/`.
 - **REQ-CI-002:** CI needs no secrets and no API key. The Claude Code version used to validate is
   pinned in `package.json`.
