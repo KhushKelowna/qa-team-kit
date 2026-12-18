@@ -1,0 +1,324 @@
+area: BASKET
+spec: 01-basket.md
+cases:
+  - id: TC-BASKET-001
+    title: Adding a product from its page puts one line with quantity 1 in the basket
+    traces:
+      - requirement: REQ-BASKET-001
+        quote: A signed-in user can add a product to the basket from the product page
+    technique: happy-path
+    level: ui
+    priority: P1
+    risk: medium
+    preconditions:
+      - "`testData.user` is signed in and the basket is empty"
+    steps:
+      - Open the product page of `testData.product`
+      - Add the product to the basket
+      - Open the basket
+    expected:
+      - The basket has exactly one line
+      - The line shows `testData.product` with quantity 1
+    testData:
+      user: user-a@example.com
+      product: mug
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say the default quantity is 1.
+    review:
+      status: draft
+
+  - id: TC-BASKET-002
+    title: Quantity 1 is accepted as the lowest allowed value
+    traces:
+      - requirement: REQ-BASKET-002
+        quote: The quantity of one line must be between 1 and 10
+    technique: boundary-value
+    level: api
+    priority: P1
+    risk: high
+    steps:
+      - Set the quantity of the `testData.product` line to `testData.quantity`
+    expected:
+      - The change is accepted
+      - The line shows quantity 1
+    testData:
+      product: mug
+      quantity: 1
+    confidence:
+      score: 100
+      rationale: The range and its lower end are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-BASKET-003
+    title: Quantity 0 is rejected with the quantity message
+    traces:
+      - requirement: REQ-BASKET-002
+        quote: A quantity outside that range is rejected with the message "Choose a quantity from 1 to 10"
+    technique: boundary-value
+    level: api
+    priority: P1
+    risk: high
+    steps:
+      - Set the quantity of the `testData.product` line to `testData.quantity`
+    expected:
+      - The change is rejected
+      - The message "Choose a quantity from 1 to 10" is shown
+      - The line keeps its previous quantity
+    testData:
+      product: mug
+      quantity: 0
+    assumptions:
+      - A rejected change leaves the previous quantity in place; the spec does not say.
+    confidence:
+      score: 85
+      rationale: -15 assumes the previous quantity is kept.
+    review:
+      status: draft
+
+  - id: TC-BASKET-004
+    title: Quantity 10 is accepted as the highest allowed value
+    traces:
+      - requirement: REQ-BASKET-002
+        quote: The quantity of one line must be between 1 and 10
+    technique: boundary-value
+    level: api
+    priority: P1
+    risk: high
+    steps:
+      - Set the quantity of the `testData.product` line to `testData.quantity`
+    expected:
+      - The change is accepted
+      - The line shows quantity 10
+    testData:
+      product: mug
+      quantity: 10
+    confidence:
+      score: 100
+      rationale: The range and its upper end are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-BASKET-005
+    title: Quantity 11 is rejected with the quantity message
+    traces:
+      - requirement: REQ-BASKET-002
+        quote: A quantity outside that range is rejected with the message "Choose a quantity from 1 to 10"
+    technique: boundary-value
+    level: api
+    priority: P1
+    risk: high
+    steps:
+      - Set the quantity of the `testData.product` line to `testData.quantity`
+    expected:
+      - The change is rejected
+      - The message "Choose a quantity from 1 to 10" is shown
+    testData:
+      product: mug
+      quantity: 11
+    confidence:
+      score: 100
+      rationale: The range and the exact message are stated.
+    review:
+      status: draft
+
+  - id: TC-BASKET-006
+    title: Adding the same product twice gives one line with quantity 2
+    traces:
+      - requirement: REQ-BASKET-003
+        quote: increases the quantity of the existing line instead of adding a second line
+    technique: state-transition
+    level: ui
+    priority: P1
+    risk: high
+    steps:
+      - Add `testData.product` to an empty basket
+      - Add `testData.product` again
+      - Open the basket
+    expected:
+      - The basket has exactly one line
+      - The line shows quantity 2
+    testData:
+      product: mug
+    confidence:
+      score: 100
+      rationale: The transition and its result are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-BASKET-007
+    title: Adding a product whose line is already at quantity 10 is rejected
+    traces:
+      - requirement: REQ-BASKET-003
+        quote: increases the quantity of the existing line
+      - requirement: REQ-BASKET-002
+        quote: A quantity outside that range is rejected
+    technique: decision-table
+    level: api
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has a `testData.product` line with quantity 10
+    steps:
+      - Add `testData.product` again
+    expected:
+      - The add is rejected
+      - The message "Choose a quantity from 1 to 10" is shown
+      - The line still shows quantity 10
+    testData:
+      product: mug
+    assumptions:
+      - The quantity limit also applies when the quantity grows by adding the product again.
+    confidence:
+      score: 75
+      rationale: -15 assumes the limit applies to repeat adds; -10 two requirements interact and the spec does not say which wins.
+    review:
+      status: draft
+
+  - id: TC-BASKET-008
+    title: Basket total is the sum of price times quantity, with two decimals
+    traces:
+      - requirement: REQ-BASKET-004
+        quote: The basket total is the sum of price × quantity for every line
+      - requirement: REQ-BASKET-004
+        quote: shown with two decimals
+    technique: happy-path
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.first` and 1 × `testData.second`
+    steps:
+      - Open the basket
+    expected:
+      - The basket total shows `testData.total`
+    testData:
+      first: mug (12.50)
+      second: poster (25.00)
+      total: "50.00"
+    confidence:
+      score: 100
+      rationale: The formula and the format are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-BASKET-009
+    title: Order of exactly 50.00 gets free delivery
+    traces:
+      - requirement: REQ-BASKET-005
+        quote: Orders of 50.00 or more get free delivery
+    technique: boundary-value
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00
+    steps:
+      - Open the basket
+    expected:
+      - The delivery fee shows 0.00
+    testData:
+      product: poster (25.00)
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say how free delivery is shown.
+    review:
+      status: draft
+
+  - id: TC-BASKET-010
+    title: Order of 49.99 pays the 4.99 delivery fee
+    traces:
+      - requirement: REQ-BASKET-005
+        quote: Smaller orders pay a delivery fee of 4.99
+    technique: boundary-value
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 1 × `testData.product`, total 49.99
+    steps:
+      - Open the basket
+    expected:
+      - The delivery fee shows 4.99
+    testData:
+      product: frame (49.99)
+    confidence:
+      score: 100
+      rationale: The threshold and the fee are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-BASKET-011
+    title: Order of 50.01 gets free delivery
+    traces:
+      - requirement: REQ-BASKET-005
+        quote: Orders of 50.00 or more get free delivery
+    technique: boundary-value
+    level: ui
+    priority: P2
+    risk: high
+    preconditions:
+      - The basket has 1 × `testData.product`, total 50.01
+    steps:
+      - Open the basket
+    expected:
+      - The delivery fee shows 0.00
+    testData:
+      product: lamp (50.01)
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say how free delivery is shown.
+    review:
+      status: draft
+
+  - id: TC-BASKET-012
+    title: Delivery fee is added to the amount the shopper pays
+    traces:
+      - requirement: REQ-BASKET-005
+        quote: Smaller orders pay a delivery fee of 4.99
+      - requirement: REQ-BASKET-004
+        quote: The basket total is the sum of price × quantity
+    technique: decision-table
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 1 × `testData.product`
+    steps:
+      - Open the basket
+    expected:
+      - The amount to pay shows 17.49
+    testData:
+      product: mug (12.50)
+    assumptions:
+      - The amount to pay is the basket total plus the delivery fee. The spec defines the basket total without delivery and never names the amount to pay.
+    confidence:
+      score: 65
+      rationale: -15 assumes how the amount to pay is made up; -10 two requirements interact and the spec does not say which wins; -10 the label "amount to pay" is inferred.
+    review:
+      status: flagged
+      notes: Is the delivery fee part of the basket total, or shown separately? What is the label of the amount to pay?
+
+  - id: TC-BASKET-013
+    title: Add-to-basket button and quantity field have data-testid attributes
+    traces:
+      - requirement: REQ-GEN-001
+        quote: Every interactive element has a stable `data-testid` attribute
+    technique: happy-path
+    level: ui
+    priority: P2
+    risk: low
+    steps:
+      - Open the product page of `testData.product`
+      - Open the basket
+    expected:
+      - The add-to-basket button has a data-testid attribute
+      - The quantity field of each basket line has a data-testid attribute
+    testData:
+      product: mug
+    confidence:
+      score: 90
+      rationale: -10 the spec does not name the data-testid values.
+    review:
+      status: draft
