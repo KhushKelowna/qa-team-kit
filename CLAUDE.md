@@ -12,7 +12,7 @@ made generic so any team can install them.
 - Skills in `plugins/qa-team-kit/skills/<name>/SKILL.md`, agents in `plugins/qa-team-kit/agents/`,
   hooks in `plugins/qa-team-kit/hooks/`.
 - `docs/requirements.md` holds this repo's requirements (`REQ-PLUG`, `REQ-CFG`, `REQ-SETUP`,
-  `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
+  `REQ-SPEC`, `REQ-FMT`, `REQ-VAL`, `REQ-RULE`, `REQ-DESIGN`, `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
 
 ## Plugin rules
 
@@ -21,13 +21,20 @@ made generic so any team can install them.
   `${user_config.specs_dir}` in skills and agents.
 - Bump `version` in `plugin.json` when a change reaches users. Never set a version in
   `marketplace.json`.
-- Hook scripts must run with plain `node` (22.18+ strips TypeScript types), with no install step
-  on the user's machine. Reference them through `${CLAUDE_PLUGIN_ROOT}`.
+- Scripts the plugin runs must work with plain `node` and no install step on the user's machine.
+  Write them in `scripts/` and `src/lib/`, add them to `scripts/build.ts`, run `npm run build`, and
+  commit the bundle in `plugins/qa-team-kit/scripts/`. Never edit a bundle by hand. Reference
+  them through `${CLAUDE_PLUGIN_ROOT}`.
+- The test design rules are in `plugins/qa-team-kit/skills/test-design-rules/`. Their numbers
+  (confidence deductions, thresholds, priority and risk tables) match spec-to-test-cases; ask
+  before changing them.
+- `examples/demo-shop/` is a synthetic project. Run `npm run examples` after changing the
+  validator or the rules.
 - Port from the source repos rather than rewrite, and say in the PR what changed and why.
 
 ## Stack
 
-- TypeScript (strict, ES modules, `tsx`), Vitest, ESLint, `yaml`, `zod`. Node 22+.
+- TypeScript (strict, ES modules, `tsx`), Vitest, ESLint, `yaml`, `zod`, `esbuild` (bundling). Node 22+.
 - `@anthropic-ai/claude-code` is a dev dependency only for `claude plugin validate`.
 - Pure logic in `src/lib/` with unit tests written first. Scripts in `scripts/` stay thin.
 - No `any`. Validate external input with zod at the boundary.
@@ -35,6 +42,7 @@ made generic so any team can install them.
 ## Commands
 
 - `npm run lint` / `npm run typecheck` / `npm test` / `npm run check:plugin` / `npm run validate:plugin`
+- `npm run build [-- --check]` / `npm run examples`
 - Run all of them before every commit. CI runs all of them. Never merge with CI red or running.
 
 ## Git workflow
