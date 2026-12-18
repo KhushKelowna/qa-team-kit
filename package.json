@@ -12,12 +12,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:plugin": "tsx scripts/check-plugin.ts",
-    "validate:plugin": "claude plugin validate --strict . && claude plugin validate --strict plugins/qa-team-kit"
+    "validate:plugin": "claude plugin validate --strict . && claude plugin validate --strict plugins/qa-team-kit",
+    "build": "tsx scripts/build.ts",
+    "examples": "node plugins/qa-team-kit/scripts/validate-cases.mjs --specs examples/demo-shop/specs --cases examples/demo-shop/test-cases"
   },
   "devDependencies": {
     "@anthropic-ai/claude-code": "2.1.352",
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
