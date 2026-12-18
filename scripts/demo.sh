@@ -12,7 +12,11 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/docs/demo"
 DEMO="$ROOT/examples/demo-shop"
 mkdir -p "$OUT"
-rm -f "$OUT/failures.txt"
+# Start clean: no results from an earlier run, and the example back at the committed state, so step 01
+# designs the coupon cases from scratch.
+rm -f "$OUT"/*.md "$OUT"/*.jsonl "$OUT/failures.txt"
+git -C "$ROOT" checkout -q -- examples/demo-shop
+git -C "$ROOT" clean -qfd -- examples/demo-shop
 cd "$DEMO"
 FAILED=0
 
@@ -23,6 +27,7 @@ run() {
   echo "== $name: $prompt"
   claude -p "$prompt" \
     --plugin-dir "$ROOT/plugins/qa-team-kit" \
+    --add-dir "$ROOT/plugins/qa-team-kit" \
     --permission-mode acceptEdits \
     --allowedTools "Write" "Edit" "MultiEdit" "Bash(node *)" "Bash(ls *)" "Bash(git status*)" "Bash(git diff*)" "Read" "Glob" "Grep" "Task" "Agent" "Skill" \
     --output-format stream-json --verbose > "$OUT/$name.jsonl" 2>&1 || status=$?
@@ -38,8 +43,9 @@ run() {
     node -e 'const l=require("fs").readFileSync(0,"utf8").trim().split("\n");for(const x of l.reverse()){try{const j=JSON.parse(x);if(j.type==="result"){console.log(j.result??j.subtype);process.exit(0)}}catch{}}console.log("(no result in the stream)")' < "$OUT/$name.jsonl"
     echo '```'
   } > "$OUT/$name.md"
-  if grep -qE "hit your [^ ]+ limit|usage limit" "$OUT/$name.jsonl"; then
-    echo "Your Claude plan's usage limit was reached during $name. Run the demo again after it resets." >&2
+  # Read the limit from the final result event only: Claude's own text may mention "usage limit".
+  if node -e 'const l=require("fs").readFileSync(0,"utf8").split("\n");for(const x of l){try{const j=JSON.parse(x);if(j.type==="result"&&(j.api_error==="usage_limit_reached"||/^You.ve hit your .*limit/.test(j.result??"")))process.exit(0)}catch{}}process.exit(1)' < "$OUT/$name.jsonl"; then
+    fail "$name: your Claude plan's usage limit was reached. Run the demo again after it resets."
     exit 1
   fi
   if [ "$status" -ne 0 ] || grep -q "Not logged in" "$OUT/$name.jsonl"; then
