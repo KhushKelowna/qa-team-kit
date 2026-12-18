@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "qa-team-kit",
+  "description": "Claude Code plugins for QA teams: traced test design, automation guardrails and self-healing locators.",
+  "owner": {
+    "name": "KhushKelowna",
+    "url": "https://github.com/KhushKelowna"
+  },
+  "plugins": [
+    {
+      "name": "qa-team-kit",
+      "source": "./plugins/qa-team-kit",
+      "description": "Design test cases traced to requirements with confidence scores, review them, and keep test automation honest with guardrail hooks.",
+      "category": "testing",
+      "keywords": ["qa", "testing", "test-design", "playwright", "traceability"]
+    }
+  ]
+}
