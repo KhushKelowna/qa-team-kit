@@ -29,7 +29,7 @@ run() {
     --plugin-dir "$ROOT/plugins/qa-team-kit" \
     --add-dir "$ROOT/plugins/qa-team-kit" \
     --permission-mode acceptEdits \
-    --allowedTools "Write" "Edit" "MultiEdit" "Bash(node *)" "Bash(npm run *)" "Bash(npx tsc*)" "Bash(ls *)" "Bash(git status*)" "Bash(git diff*)" "Read" "Glob" "Grep" "Task" "Agent" "Skill" \
+    --allowedTools "Write" "Edit" "MultiEdit" "Bash(node *)" "Bash(npm run *)" "Bash(npm --prefix *)" "Bash(npx tsc*)" "Bash(ls *)" "Bash(git status*)" "Bash(git diff*)" "Read" "Glob" "Grep" "Task" "Agent" "Skill" \
     --output-format stream-json --verbose --include-hook-events > "$OUT/$name.jsonl" 2>&1 || status=$?
   {
     echo "# $name"

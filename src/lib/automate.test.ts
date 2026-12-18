@@ -25,6 +25,12 @@ describe("parseCaseId", () => {
     expect(parseCaseId("TC-MULTI-PART-0012")).toBe("TC-MULTI-PART-0012");
   });
 
+  it("REQ-AUTO-001: drops one trailing full stop or comma", () => {
+    expect(parseCaseId("TC-BASKET-005.")).toBe("TC-BASKET-005");
+    expect(parseCaseId("TC-BASKET-005,")).toBe("TC-BASKET-005");
+    expect(parseCaseId("TC-BASKET-005..")).toBeNull();
+  });
+
   it("REQ-AUTO-001: refuses anything that is not exactly one case ID", () => {
     for (const arg of ["", "TC-BASKET-5", "TC-BASKET-005 TC-BASKET-006", "REQ-BASKET-002", "TC-BASKET-005; rm -rf"]) {
       expect(parseCaseId(arg)).toBeNull();

@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "qa-team-kit",
   "displayName": "QA Team Kit",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Design test cases traced to requirements with confidence scores, review them, and keep test automation honest with guardrail hooks.",
   "author": {
     "name": "KhushKelowna",

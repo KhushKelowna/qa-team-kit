@@ -177,7 +177,8 @@ Ported from flaky-test-radar-e2e's `automate` workflow, as an interactive skill.
 the GitHub Actions version can copy it from that repo.
 
 - **REQ-AUTO-001:** `/qa-team-kit:automate-case <case ID>` takes exactly one ID of the form
-  `TC-<AREA>-<NNN>`. Anything else is refused before any file is read.
+  `TC-<AREA>-<NNN>`, ignoring one trailing `.`, `,`, `;` or `:`. Anything else is refused before
+  any file is read.
 - **REQ-AUTO-002:** `case-brief.mjs` finds the case in `cases_dir` and refuses, with the reason, a
   case that does not exist, was `rejected` in review, is already automated (a test title in
   `tests_dir` starts with `<ID>: `), or has a level other than `api`, `ui` or `e2e`.

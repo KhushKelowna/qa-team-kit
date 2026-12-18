@@ -7387,7 +7387,7 @@ var normaliseFolder = (folder) => normalisePath(folder.trim()).replace(/^(?:\.\/
 // src/lib/automate.ts
 var CASE_ID = /^TC-[A-Z][A-Z0-9-]*-\d{3,}$/;
 function parseCaseId(arg) {
-  const id = arg.trim().toUpperCase();
+  const id = arg.trim().replace(/[.,;:]$/, "").toUpperCase();
   return CASE_ID.test(id) ? id : null;
 }
 var TITLE_START = /\b(?:test|it)(?:\.\w+)*\(\s*["'`](TC-[A-Z][A-Z0-9-]*-\d{3,}): /g;
