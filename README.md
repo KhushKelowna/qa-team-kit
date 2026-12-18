@@ -12,8 +12,8 @@ instead of copying files between repos:
 - [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e): guardrail hooks,
   automation PRs and self-healing locators.
 
-> **Status:** milestone 4 of 5. Everything is in: setup, test design, guardrails, automation,
-> healing and bug reports. Milestone 5 is a demo install.
+It's one plugin: 8 skills, 2 agents, a guardrail hook, and 7 scripts that run with plain `node`.
+[See it run](#demo) on a small synthetic shop.
 
 ## Install
 
@@ -124,6 +124,60 @@ node validate-cases.mjs --specs specs --cases test-cases
 
 It fails when a quote isn't really in the requirement it traces, when an ID is reused, or when a
 case breaks a rule, such as a score below 70 left as `draft`.
+
+## Demo
+
+`scripts/demo.sh` runs the plugin end to end on [examples/demo-shop](examples/demo-shop) with your
+own signed-in Claude Code. It loads the plugin with `--plugin-dir`, so nothing gets installed, and it
+uses your Claude plan, not an API key. The transcripts are in [docs/demo](docs/demo):
+
+1. `/qa-team-kit:design-tests 02-coupons.md` designs cases for a spec that has none.
+2. `/qa-team-kit:review-tests COUPON` challenges them.
+3. A request for a test with `fill("1")`, a raw locator and `waitForTimeout` is blocked by the hook.
+4. `/qa-team-kit:automate-case TC-BASKET-005` writes a test for a designed case.
+5. The validator and guard pass on the result.
+
+## How this was built with Claude Code
+
+The plugin was built by Claude Code in five milestone PRs, each with a requirements doc first, tests
+first for the logic, and CI. The parts it packages were first proven in two real repos:
+[spec-to-test-cases](https://github.com/KhushKelowna/spec-to-test-cases) (test design) and
+[flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e) (guardrails,
+automation PRs and healing). This repo ports them rather than rewriting them, and each PR says what
+changed and why. For example, the rule numbers are unchanged, but the product-specific examples
+moved into a per-project `QA-PROFILE.md`.
+
+The checks that keep the plugin honest:
+
+- `claude plugin validate --strict`, with a pinned Claude Code version, on every PR.
+- `npm run check:plugin`, which covers what the validator doesn't: names match, no app-specific
+  text or absolute paths in the plugin, and every `${user_config.…}` is declared.
+- `src/bundles.test.ts`, which runs the committed bundles exactly as Claude Code does (JSON on
+  stdin, exit code 2 to block), and checks they match the source with `npm run build -- --check`.
+- The bundled validator matched spec-to-test-cases' own result on its real data (130 cases), and
+  the bundled guard matched flaky-test-radar-e2e's own result (18 files).
+
+## Where Claude got it wrong
+
+Each of these was caught by a check before merge:
+
+- **The bundle crashed on start.** esbuild's first ESM bundle threw "Dynamic require of process"
+  because the `yaml` package ships CommonJS for node. Fixed with a `createRequire` banner, and the
+  bundle tests now run every script.
+- **The validator was 1 MB.** zod re-exports every locale, so 360 KB of translations were bundled.
+  An esbuild plugin now drops them, which brought it to 650 KB.
+- **The snapshot script couldn't launch a browser.** It validated Playwright's `chromium` object
+  with zod, which wrapped `launch()` and lost its `this`. It's checked by hand now, with a comment
+  saying why.
+- **A test fixture leaked the real app's name.** The first port of the heal tests still said
+  "Flaky Test Radar". The plugin's own files are scanned for that (REQ-PLUG-006), but tests aren't,
+  so it was fixed by hand.
+
+## Roadmap
+
+- [qa-radar-mcp](https://github.com/KhushKelowna/qa-radar-mcp), an MCP server for test results and
+  duplicate bug search, can join this marketplace as a second plugin. `/qa-team-kit:bug-report`
+  already uses any connected bug search tool to look for duplicates first.
 
 ## Develop
 

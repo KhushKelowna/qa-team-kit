@@ -213,6 +213,17 @@ Ported from flaky-test-radar-e2e's nightly heal, as an interactive skill.
   a `high` risk case is at least `major`.
 - **REQ-BUG-004:** The skill shows the report and saves or files it only when the user asks. It
   never puts secrets, tokens or personal data in a report.
+- **REQ-BUG-005:** When a tool for searching existing bugs is connected, the skill lists likely
+  duplicates before writing a new report.
+
+## Demo (`REQ-DEMO`)
+
+- **REQ-DEMO-001:** `scripts/demo.sh` runs the plugin end to end on `examples/demo-shop` with a
+  signed-in Claude Code and the plugin loaded with `--plugin-dir`, so nothing is installed in the
+  user's settings and no API key is needed. It designs and reviews cases for `02-coupons.md`,
+  shows the guardrail hook blocking a bad edit, automates one case, and re-runs the checks.
+- **REQ-DEMO-002:** Each step's transcript is written to `docs/demo/`, and the files Claude wrote
+  stay in `examples/demo-shop` for review. The guardrail step restores the test file it touched.
 
 ## Continuous integration (`REQ-CI`)
 

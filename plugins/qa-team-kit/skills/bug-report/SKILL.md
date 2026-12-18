@@ -18,11 +18,14 @@ Write a bug report for: `$ARGUMENTS`.
    behaviour. Quote the requirement line exactly in "Expected". If no requirement covers the
    behaviour, say so plainly in "Expected" and mark the report as a spec gap. Never invent an
    expected result.
-3. Decide severity and priority with [severity.md](severity.md).
-4. Fill in [template.md](template.md). Steps start from a known state and each step is one action.
+3. Look for duplicates. If a tool for searching existing bugs is connected (for example an MCP
+   server for the team's tracker), search with the title and the key error text, and list likely
+   duplicates for the user before writing a new report.
+4. Decide severity and priority with [severity.md](severity.md).
+5. Fill in [template.md](template.md). Steps start from a known state and each step is one action.
    "Actual" is what was observed, word for word where there is a message. Leave out anything you
    did not see.
-5. Never include secrets, tokens, passwords, cookies or personal data. Replace them with
+6. Never include secrets, tokens, passwords, cookies or personal data. Replace them with
    `<redacted>`. Use the synthetic test data from the case.
-6. Show the report to the user. Save it as a file or file it in the tracker (for example with
+7. Show the report to the user. Save it as a file or file it in the tracker (for example with
    `gh issue create`) only when the user asks.
