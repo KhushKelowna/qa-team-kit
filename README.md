@@ -12,8 +12,8 @@ instead of copying files between repos:
 - [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e): guardrail hooks,
   automation PRs and self-healing locators.
 
-> **Status:** milestone 3 of 5. Setup, test design and the guardrail hook are in. Automation
-> skills land next.
+> **Status:** milestone 4 of 5. Everything is in: setup, test design, guardrails, automation,
+> healing and bug reports. Milestone 5 is a demo install.
 
 ## Install
 
@@ -55,6 +55,9 @@ The plugin asks for two folders, both relative to your project root. Change them
 | `/qa-team-kit:design-tests <spec>` | The `test-designer` agent writes traced cases with confidence scores, then the validator checks every quote |
 | `/qa-team-kit:review-tests <area>` | The `test-reviewer` agent challenges the cases, fixes what the spec settles and flags the rest for a human |
 | `/qa-team-kit:guard` | Checks every test and page object against the guardrails and explains each fix |
+| `/qa-team-kit:automate-case <case ID>` | Writes one test for a designed case, titled and tagged from the case, with locators in page objects |
+| `/qa-team-kit:heal-locators [url] [paths]` | Finds tests broken by a renamed data-testid and updates only those ids in the page objects |
+| `/qa-team-kit:bug-report <test, case or description>` | Writes a reproducible bug report that quotes the requirement it breaks |
 
 The `test-design-rules` skill loads on its own whenever Claude edits a test case. It holds the
 rules every case is held to: techniques, naming, priority, risk, the confidence rubric and the YAML
@@ -82,6 +85,19 @@ change, telling Claude the rule and line, when the new code has:
 Comments are ignored, so a rule can be explained in one. These are the rules that kept Claude's
 automation PRs clean in [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e).
 To enforce the same rules in CI, run the bundled `guard.mjs` the same way as the validator below.
+
+### From test case to test, and keeping it working
+
+`/qa-team-kit:automate-case` and `/qa-team-kit:heal-locators` are the interactive versions of the
+GitHub Actions in [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e),
+where labelling an issue `automate` makes Claude open a test PR, and a nightly run heals renamed
+locators. The same safety rules hold here:
+
+- A test never changes what its case expects. If the app disagrees, the test stays red and you get
+  an offer of a bug report.
+- A heal may change only the strings inside `getByTestId(...)` in page objects. `heal-check.mjs`
+  reads the git diff and refuses anything else.
+- Nothing is committed, pushed or filed unless you ask.
 
 ### Your specs
 

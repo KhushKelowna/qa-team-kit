@@ -162,6 +162,58 @@ bundled `guard.mjs`.
   project, prints each violation as `file:line rule message`, and exits with code 1 if there is
   any. `/qa-team-kit:guard` runs it and explains the results.
 
+## Automating a test case (`REQ-AUTO`)
+
+Ported from flaky-test-radar-e2e's `automate` workflow, as an interactive skill. A team that wants
+the GitHub Actions version can copy it from that repo.
+
+- **REQ-AUTO-001:** `/qa-team-kit:automate-case <case ID>` takes exactly one ID of the form
+  `TC-<AREA>-<NNN>`. Anything else is refused before any file is read.
+- **REQ-AUTO-002:** `case-brief.mjs` finds the case in `cases_dir` and refuses, with the reason, a
+  case that does not exist, was `rejected` in review, is already automated (a test title in
+  `tests_dir` starts with `<ID>: `), or has a level other than `api`, `ui` or `e2e`.
+- **REQ-AUTO-003:** Otherwise it prints a brief: the case as YAML, the exact test title
+  `<ID>: <title>`, the priority tag, and the rules below.
+- **REQ-AUTO-004:** The skill writes one test for the case in `tests_dir`, with locators in page
+  objects in `pages_dir`, never changes what the case expects, and explains any adaptation in a
+  comment above the test. If the app does not do what the case expects, the test stays failing
+  and the skill says it may be a defect. The guardrail hook applies to every edit.
+- **REQ-AUTO-005:** The skill runs the project's own checks, the guard and the new test, and does
+  not commit, push or open a pull request unless the user asks.
+
+## Healing locators (`REQ-HEAL`)
+
+Ported from flaky-test-radar-e2e's nightly heal, as an interactive skill.
+
+- **REQ-HEAL-001:** `heal-brief.mjs --report <playwright json> --snapshot <json>` lists the
+  data-testids that failed tests waited for (`getByTestId("…")` in an error message) and that the
+  snapshot no longer has, with the tests that used them. A test whose last result passed or was
+  skipped is healthy. It prints the brief, or says there is nothing to heal and exits 0.
+- **REQ-HEAL-002:** For each broken id the brief names the three most similar ids in the snapshot,
+  by shared words in the id and the first words of the visible text.
+- **REQ-HEAL-003:** `testid-snapshot.mjs --base-url <url> --path <path>…` opens each page with the
+  project's own Playwright, read-only, and writes every visible element with a `data-testid` (page,
+  id, tag, text) as JSON. It needs `playwright` or `@playwright/test` installed in the project.
+- **REQ-HEAL-004:** `heal-check.mjs --pages <dir>` reads the working tree's changes with git and
+  fails unless every changed file is a page object in `pages_dir` and the only change is the
+  string inside `getByTestId(...)`: no tests, assertions, waits or other code.
+- **REQ-HEAL-005:** `/qa-team-kit:heal-locators` runs the tests, the snapshot and the brief, picks
+  each replacement by what the element is (tag, text, page) and not only the closest name,
+  changes nothing when no live element does the same job, and finishes only when `heal-check`
+  passes and the failing tests pass.
+
+## Bug reports (`REQ-BUG`)
+
+- **REQ-BUG-001:** `/qa-team-kit:bug-report` writes a bug report from a failing test, a test case
+  ID or a description, using the plugin's template: title, environment, steps, expected, actual,
+  evidence, severity, priority, and the test case and requirement it breaks.
+- **REQ-BUG-002:** Expected behaviour comes from the traced requirement, quoted. When there is no
+  requirement for it, the report says so instead of inventing one.
+- **REQ-BUG-003:** Severity and priority follow the rules in `bug-report/severity.md`. A defect in
+  a `high` risk case is at least `major`.
+- **REQ-BUG-004:** The skill shows the report and saves or files it only when the user asks. It
+  never puts secrets, tokens or personal data in a report.
+
 ## Continuous integration (`REQ-CI`)
 
 - **REQ-CI-001:** Every pull request and every push to `main` runs lint, type check, unit tests,

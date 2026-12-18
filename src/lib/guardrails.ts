@@ -51,15 +51,15 @@ const CHECKS: readonly Check[] = [
   },
 ];
 
-const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+export const SOURCE_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 
 const normalisePath = (path: string) => path.replaceAll("\\", "/");
 
 /** `./e2e/specs/` and `e2e\specs` both become `e2e/specs`. */
-const normaliseFolder = (folder: string) =>
+export const normaliseFolder = (folder: string) =>
   normalisePath(folder.trim()).replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
 
-function inFolder(path: string, folder: string): boolean {
+export function inFolder(path: string, folder: string): boolean {
   const dir = normaliseFolder(folder);
   if (dir === "") return false;
   const p = normalisePath(path);
