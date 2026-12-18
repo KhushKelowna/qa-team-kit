@@ -13,6 +13,25 @@ import { parseArgs } from "node:util";
 
 // src/lib/guardrails.ts
 var DEFAULT_FOLDERS = { tests: "tests", pages: "src/pages" };
+function folderArgs(flags, env) {
+  const option = (key) => env[`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`] ?? env[`CLAUDE_PLUGIN_OPTION_${key}`];
+  return { tests: flags.tests ?? option("tests_dir"), pages: flags.pages ?? option("pages_dir") };
+}
+function resolveFolders(args) {
+  const warnings = [];
+  const pick2 = (key) => {
+    const value = args[key];
+    if (value === void 0) return DEFAULT_FOLDERS[key];
+    if (value.trim() === "" || value.includes("${")) {
+      warnings.push(
+        `qa-team-kit: --${key} "${value}" is not a folder (plugin option not set?). Using "${DEFAULT_FOLDERS[key]}".`
+      );
+      return DEFAULT_FOLDERS[key];
+    }
+    return value;
+  };
+  return { folders: { tests: pick2("tests"), pages: pick2("pages") }, warnings };
+}
 var CHECKS = [
   {
     rule: "REQ-GUARD-001",
@@ -12394,13 +12413,15 @@ async function readStdin() {
 }
 async function main() {
   const { values } = parseArgs({
-    options: { tests: { type: "string", default: "tests" }, pages: { type: "string", default: "src/pages" } },
+    options: { tests: { type: "string" }, pages: { type: "string" } },
     strict: true
   });
+  const { folders, warnings } = resolveFolders(folderArgs(values, process.env));
+  for (const warning of warnings) console.error(warning);
   const edit = editFromHookInput(JSON.parse(await readStdin()));
   if (!edit) return;
   const path = relative(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), edit.filePath);
-  const violations = checkSource(edit.text, path, { tests: values.tests, pages: values.pages });
+  const violations = checkSource(edit.text, path, folders);
   if (violations.length === 0) return;
   console.error(
     "Blocked by the qa-team-kit test guardrails. Line numbers are within the new text.\n" + formatViolations(path, violations)

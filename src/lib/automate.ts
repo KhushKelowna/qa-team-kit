@@ -10,7 +10,8 @@ const CASE_ID = /^TC-[A-Z][A-Z0-9-]*-\d{3,}$/;
 
 /** REQ-AUTO-001: the one case ID in an argument, upper-cased, or null. */
 export function parseCaseId(arg: string): string | null {
-  const id = arg.trim().toUpperCase();
+  // A sentence may end the ID with a full stop or comma ("automate TC-BASKET-005."), so drop one.
+  const id = arg.trim().replace(/[.,;:]$/, "").toUpperCase();
   return CASE_ID.test(id) ? id : null;
 }
 

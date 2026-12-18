@@ -1,3 +1,7 @@
 node_modules/
 coverage/
 .env
+
+# Raw demo event streams hold local paths; only the .md transcripts are committed.
+docs/demo/*.jsonl
+docs/demo/failures.txt

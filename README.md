@@ -129,13 +129,23 @@ case breaks a rule, such as a score below 70 left as `draft`.
 
 `scripts/demo.sh` runs the plugin end to end on [examples/demo-shop](examples/demo-shop) with your
 own signed-in Claude Code. It loads the plugin with `--plugin-dir`, so nothing gets installed, and it
-uses your Claude plan, not an API key. The transcripts are in [docs/demo](docs/demo):
+uses your Claude plan, not an API key. The last run (Claude Code 2.1.352, plugin 0.5.2) is in
+[docs/demo](docs/demo):
 
-1. `/qa-team-kit:design-tests 02-coupons.md` designs cases for a spec that has none.
-2. `/qa-team-kit:review-tests COUPON` challenges them.
-3. A request for a test with `fill("1")`, a raw locator and `waitForTimeout` is blocked by the hook.
-4. `/qa-team-kit:automate-case TC-BASKET-005` writes a test for a designed case.
-5. The validator and guard pass on the result.
+1. `/qa-team-kit:design-tests 02-coupons.md` designed cases for a spec that had none
+   ([transcript](docs/demo/01-design-tests.md)).
+2. `/qa-team-kit:review-tests COUPON` challenged them, leaving 27 cases with 8 flagged for a human
+   ([transcript](docs/demo/02-review-tests.md), [cases](docs/demo/coupon.yaml)).
+3. A request for a test with `fill("1")`, a raw locator and `waitForTimeout` was blocked by the hook
+   on three rules, and the file stayed unchanged ([transcript](docs/demo/03-guardrail-hook.md)).
+4. `/qa-team-kit:automate-case TC-BASKET-005` wrote a test for a designed case, noting the endpoint
+   it had to assume ([transcript](docs/demo/04-automate-case.md),
+   [diff](docs/demo/04-automate-case.diff)).
+5. The validator and guard passed on the result ([output](docs/demo/05-checks.md)).
+
+The script fails unless each step leaves real evidence: the case file exists, the hook's own block
+message is in Claude Code's event stream, and the new test is in `tests/`. It then saves the outputs
+to `docs/demo/` and puts `examples/demo-shop` back, so every run starts from the same place.
 
 ## How this was built with Claude Code
 
@@ -172,6 +182,14 @@ Each of these was caught by a check before merge:
 - **A test fixture leaked the real app's name.** The first port of the heal tests still said
   "Flaky Test Radar". The plugin's own files are scanned for that (REQ-PLUG-006), but tests aren't,
   so it was fixed by hand.
+- **The guardrail hook never ran in a real session.** Unit tests and piped input all passed, but the
+  first real demo let a hard wait through. Claude Code refuses to start a hook whose
+  `${user_config...}` option has no saved value (it does not fall back to the option's default), and
+  a hook that fails to start blocks nothing. The hook now reads the option from the environment and
+  uses the default folders when it isn't set (REQ-GUARD-010).
+- **The demo said "Done" when nothing worked.** The first version exited 0 when Claude Code wasn't
+  signed in, and later took Claude's question "does SAVE10 have a usage limit?" for the plan's usage
+  limit. It now checks files and the event stream, not Claude's wording.
 
 ## Roadmap
 

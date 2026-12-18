@@ -154,13 +154,22 @@ bundled `guard.mjs`.
   tells Claude which rule and line. Files outside the two folders are not checked. A file path is
   matched relative to the project root, and a folder matches at any depth (`tests/` also matches
   `e2e/tests/`).
-- **REQ-GUARD-007:** The hook runs as `node guard-hook.mjs --tests <dir> --pages <dir>` from the
-  plugin's `hooks/hooks.json`, with no install. Hook input that is not a file edit is ignored. If
+- **REQ-GUARD-007:** The hook runs as `node guard-hook.mjs` from the plugin's `hooks/hooks.json`,
+  with no install. Hook input that is not a file edit is ignored. If
   the hook itself fails (bad input, a bug), it reports the error without blocking, so a broken hook
   can never lock Claude out of every file.
 - **REQ-GUARD-008:** `node guard.mjs --tests <dir> --pages <dir>` checks every guarded file in the
   project, prints each violation as `file:line rule message`, and exits with code 1 if there is
   any. `/qa-team-kit:guard` runs it and explains the results.
+- **REQ-GUARD-009:** A folder argument that is empty or still holds an unsubstituted
+  `${...}` placeholder (for example when the plugin's options were not filled in) falls back to the
+  default folder (`tests` or `src/pages`) with a warning on stderr. The guardrails never silently
+  turn off because a folder could not be read.
+- **REQ-GUARD-010:** The hook's command has no `${user_config...}` arguments, because Claude Code
+  refuses to start a hook whose option has no saved value (it does not use the option's default),
+  and a hook that does not start blocks nothing. The hook reads the folders from
+  `CLAUDE_PLUGIN_OPTION_TESTS_DIR` and `CLAUDE_PLUGIN_OPTION_PAGES_DIR` when set; `--tests` and
+  `--pages` flags win over them.
 
 ## Automating a test case (`REQ-AUTO`)
 
@@ -168,7 +177,8 @@ Ported from flaky-test-radar-e2e's `automate` workflow, as an interactive skill.
 the GitHub Actions version can copy it from that repo.
 
 - **REQ-AUTO-001:** `/qa-team-kit:automate-case <case ID>` takes exactly one ID of the form
-  `TC-<AREA>-<NNN>`. Anything else is refused before any file is read.
+  `TC-<AREA>-<NNN>`, ignoring one trailing `.`, `,`, `;` or `:`. Anything else is refused before
+  any file is read.
 - **REQ-AUTO-002:** `case-brief.mjs` finds the case in `cases_dir` and refuses, with the reason, a
   case that does not exist, was `rejected` in review, is already automated (a test title in
   `tests_dir` starts with `<ID>: `), or has a level other than `api`, `ui` or `e2e`.
@@ -224,6 +234,9 @@ Ported from flaky-test-radar-e2e's nightly heal, as an interactive skill.
   shows the guardrail hook blocking a bad edit, automates one case, and re-runs the checks.
 - **REQ-DEMO-002:** Each step's transcript is written to `docs/demo/`, and the files Claude wrote
   stay in `examples/demo-shop` for review. The guardrail step restores the test file it touched.
+- **REQ-DEMO-003:** The demo refuses to start when Claude Code is not signed in, and exits 1 when
+  any step fails. The guardrail step passes only if the test file is unchanged after Claude's
+  attempt and the transcript mentions the guardrail.
 
 ## Continuous integration (`REQ-CI`)
 

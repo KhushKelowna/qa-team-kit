@@ -7,7 +7,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
-import { checkSource, formatViolations, isGuardedPath, type GuardFolders } from "../src/lib/guardrails.ts";
+import { checkSource, formatViolations, isGuardedPath, resolveFolders } from "../src/lib/guardrails.ts";
 
 async function listFiles(dir: string): Promise<string[]> {
   try {
@@ -23,10 +23,11 @@ async function listFiles(dir: string): Promise<string[]> {
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { tests: { type: "string", default: "tests" }, pages: { type: "string", default: "src/pages" } },
+    options: { tests: { type: "string" }, pages: { type: "string" } },
     strict: true,
   });
-  const folders: GuardFolders = { tests: values.tests, pages: values.pages };
+  const { folders, warnings } = resolveFolders(values);
+  for (const warning of warnings) console.error(warning);
   const root = process.cwd();
   const paths = [...(await listFiles(join(root, folders.tests))), ...(await listFiles(join(root, folders.pages)))];
   const files = [...new Set(paths.map((p) => relative(root, p).split(sep).join("/")))]
