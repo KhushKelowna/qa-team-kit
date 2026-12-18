@@ -14,7 +14,7 @@ DEMO="$ROOT/examples/demo-shop"
 mkdir -p "$OUT"
 # Start clean: no results from an earlier run, and the example back at the committed state, so step 01
 # designs the coupon cases from scratch.
-rm -f "$OUT"/*.md "$OUT"/*.jsonl "$OUT/failures.txt"
+rm -f "$OUT"/*.md "$OUT"/*.jsonl "$OUT"/*.yaml "$OUT"/*.diff "$OUT/failures.txt"
 git -C "$ROOT" checkout -q -- examples/demo-shop
 git -C "$ROOT" clean -qfd -- examples/demo-shop
 cd "$DEMO"
@@ -108,8 +108,15 @@ grep -rqs "TC-BASKET-005" tests/ || fail "04-automate-case: no TC-BASKET-005 tes
 } > "$OUT/05-checks.md"
 
 if grep -q "FAILED" "$OUT/05-checks.md"; then fail "05-checks: see docs/demo/05-checks.md"; fi
+
+# Keep what Claude produced in docs/demo/, then put the example back, so the next run starts from the
+# same place and examples/demo-shop stays the "before" state.
+cp test-cases/coupon*.yaml "$OUT/" 2>/dev/null || true
+git -C "$ROOT" diff -- examples/demo-shop/tests examples/demo-shop/src > "$OUT/04-automate-case.diff"
+git -C "$ROOT" checkout -q -- examples/demo-shop
+git -C "$ROOT" clean -qfd -- examples/demo-shop
 if [ "$FAILED" -ne 0 ]; then
   echo "Demo finished with failures (docs/demo/failures.txt). Transcripts are in docs/demo/." >&2
   exit 1
 fi
-echo "Done. Transcripts are in docs/demo/. Review the changes in examples/demo-shop with git diff."
+echo "Done. Transcripts, the designed cases and the new test (as a diff) are in docs/demo/."
