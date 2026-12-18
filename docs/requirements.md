@@ -224,6 +224,9 @@ Ported from flaky-test-radar-e2e's nightly heal, as an interactive skill.
   shows the guardrail hook blocking a bad edit, automates one case, and re-runs the checks.
 - **REQ-DEMO-002:** Each step's transcript is written to `docs/demo/`, and the files Claude wrote
   stay in `examples/demo-shop` for review. The guardrail step restores the test file it touched.
+- **REQ-DEMO-003:** The demo refuses to start when Claude Code is not signed in, and exits 1 when
+  any step fails. The guardrail step passes only if the test file is unchanged after Claude's
+  attempt and the transcript mentions the guardrail.
 
 ## Continuous integration (`REQ-CI`)
 
