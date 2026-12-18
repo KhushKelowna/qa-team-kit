@@ -12,8 +12,8 @@ instead of copying files between repos:
 - [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e): guardrail hooks,
   automation PRs and self-healing locators.
 
-> **Status:** milestone 1 of 5. The marketplace, the plugin manifest, `/qa-team-kit:setup` and CI
-> are in place. Test design, guardrails and automation skills land in the next milestones.
+> **Status:** milestone 2 of 5. Setup and test design are in. Guardrail hooks and automation
+> skills land in the next milestones.
 
 ## Install
 
@@ -50,6 +50,44 @@ The plugin asks for two folders, both relative to your project root. Change them
 | Command | What it does |
 | :- | :- |
 | `/qa-team-kit:setup` | Adds the kit to the project's shared settings and checks the folders |
+| `/qa-team-kit:design-tests <spec>` | The `test-designer` agent writes traced cases with confidence scores, then the validator checks every quote |
+| `/qa-team-kit:review-tests <area>` | The `test-reviewer` agent challenges the cases, fixes what the spec settles and flags the rest for a human |
+
+The `test-design-rules` skill loads on its own whenever Claude edits a test case. It holds the
+rules every case is held to: techniques, naming, priority, risk, the confidence rubric and the YAML
+format.
+
+### How a case is scored
+
+Every case starts at 100 and loses points for each thing the spec doesn't settle: −15 per
+assumption, −10 when the exact value is inferred, −20 when the result comes from general good
+practice, and so on. Below 70 a case is `flagged` and a human decides. That way people review only
+the cases that need them.
+
+### Your specs
+
+Write requirements as Markdown list items with a bold ID, one spec file per area:
+
+```markdown
+- **REQ-BASKET-002:** The quantity of one line must be between 1 and 10.
+```
+
+Add a `QA-PROFILE.md` to the specs folder to tell the agents what matters most in your product
+(priority examples and risk hot spots). [examples/demo-shop](examples/demo-shop) is a complete
+small project: two specs, a profile and 13 cases, one of them flagged.
+
+### The validator
+
+The plugin ships a validator that runs with plain `node`, no install. The skills run it for you.
+To run it in CI, download the single file at a pinned commit:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/KhushKelowna/qa-team-kit/<commit>/plugins/qa-team-kit/scripts/validate-cases.mjs
+node validate-cases.mjs --specs specs --cases test-cases
+```
+
+It fails when a quote isn't really in the requirement it traces, when an ID is reused, or when a
+case breaks a rule, such as a score below 70 left as `draft`.
 
 ## Develop
 
@@ -60,6 +98,8 @@ npm ci
 npm run lint && npm run typecheck && npm test
 npm run check:plugin      # repo rules: names, versions, generic content (docs/requirements.md)
 npm run validate:plugin   # claude plugin validate --strict, pinned Claude Code version
+npm run build             # bundle scripts the plugin runs (commit the result)
+npm run examples          # run the bundled validator on examples/demo-shop
 claude --plugin-dir plugins/qa-team-kit   # try the plugin locally
 ```
 

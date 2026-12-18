@@ -34,3 +34,7 @@ jobs:
         run: npm run check:plugin
       - name: Claude Code plugin validate --strict (REQ-PLUG-002)
         run: npm run validate:plugin
+      - name: Bundled scripts are up to date (REQ-VAL-004)
+        run: npm run build -- --check
+      - name: Bundled validator passes on the example project (REQ-DESIGN-005)
+        run: npm run examples
