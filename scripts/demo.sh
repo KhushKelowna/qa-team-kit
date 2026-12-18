@@ -74,7 +74,7 @@ fi
 
 # 1. Design test cases for a spec that has none yet.
 run 01-design-tests "/qa-team-kit:design-tests 02-coupons.md"
-[ -f test-cases/coupons.yaml ] || fail "01-design-tests: test-cases/coupons.yaml was not written."
+ls test-cases/coupon*.yaml >/dev/null 2>&1 || fail "01-design-tests: no coupon test case file was written in test-cases/."
 
 # 2. Let the reviewer challenge them.
 run 02-review-tests "/qa-team-kit:review-tests COUPON"
