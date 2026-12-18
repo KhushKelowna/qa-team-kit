@@ -12,13 +12,17 @@ made generic so any team can install them.
 - Skills in `plugins/qa-team-kit/skills/<name>/SKILL.md`, agents in `plugins/qa-team-kit/agents/`,
   hooks in `plugins/qa-team-kit/hooks/`.
 - `docs/requirements.md` holds this repo's requirements (`REQ-PLUG`, `REQ-CFG`, `REQ-SETUP`,
-  `REQ-SPEC`, `REQ-FMT`, `REQ-VAL`, `REQ-RULE`, `REQ-DESIGN`, `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
+  `REQ-SPEC`, `REQ-FMT`, `REQ-VAL`, `REQ-RULE`, `REQ-DESIGN`, `REQ-GUARD`, `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
 
 ## Plugin rules
 
 - Keep the plugin generic: no app under test, company or person, and no absolute paths
-  (REQ-PLUG-006). Project folders come from the `specs_dir` and `cases_dir` options, written as
-  `${user_config.specs_dir}` in skills and agents.
+  (REQ-PLUG-006). Project folders come from the `specs_dir`, `cases_dir`, `tests_dir` and
+  `pages_dir` options, written as `${user_config.specs_dir}` in skills, agents and exec-form hook
+  `args`.
+- The guardrail hook (`hooks/hooks.json`, `src/lib/guardrails.ts`) matches flaky-test-radar-e2e's
+  rules. Never relax a rule without asking. `src/bundles.test.ts` runs the committed bundles, so
+  run `npm run build` before `npm test` after changing a script.
 - Bump `version` in `plugin.json` when a change reaches users. Never set a version in
   `marketplace.json`.
 - Scripts the plugin runs must work with plain `node` and no install step on the user's machine.

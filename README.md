@@ -12,8 +12,8 @@ instead of copying files between repos:
 - [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e): guardrail hooks,
   automation PRs and self-healing locators.
 
-> **Status:** milestone 2 of 5. Setup and test design are in. Guardrail hooks and automation
-> skills land in the next milestones.
+> **Status:** milestone 3 of 5. Setup, test design and the guardrail hook are in. Automation
+> skills land next.
 
 ## Install
 
@@ -44,6 +44,8 @@ The plugin asks for two folders, both relative to your project root. Change them
 | :- | :- | :- |
 | `specs_dir` | `specs` | Requirement specs, one file per area, every requirement with an ID |
 | `cases_dir` | `test-cases` | Test case YAML files |
+| `tests_dir` | `tests` | Automated tests that the guardrails check |
+| `pages_dir` | `src/pages` | Page objects, the only place tests may find elements |
 
 ## What's in it
 
@@ -52,6 +54,7 @@ The plugin asks for two folders, both relative to your project root. Change them
 | `/qa-team-kit:setup` | Adds the kit to the project's shared settings and checks the folders |
 | `/qa-team-kit:design-tests <spec>` | The `test-designer` agent writes traced cases with confidence scores, then the validator checks every quote |
 | `/qa-team-kit:review-tests <area>` | The `test-reviewer` agent challenges the cases, fixes what the spec settles and flags the rest for a human |
+| `/qa-team-kit:guard` | Checks every test and page object against the guardrails and explains each fix |
 
 The `test-design-rules` skill loads on its own whenever Claude edits a test case. It holds the
 rules every case is held to: techniques, naming, priority, risk, the confidence rubric and the YAML
@@ -64,6 +67,22 @@ assumption, −10 when the exact value is inferred, −20 when the result comes 
 practice, and so on. Below 70 a case is `flagged` and a human decides. That way people review only
 the cases that need them.
 
+### Guardrails
+
+A hook runs before every file Claude writes or edits in `tests_dir` or `pages_dir`, and blocks the
+change, telling Claude the rule and line, when the new code has:
+
+| Rule | Blocked | Instead |
+| :- | :- | :- |
+| REQ-GUARD-001 | `waitForTimeout`, `setTimeout`, `sleep` | Wait for a locator, a response or a web-first assertion |
+| REQ-GUARD-002 | `test.skip`, `.only`, `.fixme` | Fix the test or report the bug |
+| REQ-GUARD-003 | `fill("admin")`, hard-coded `https://` URLs | Test data files, an API, config |
+| REQ-GUARD-004 | `page.locator(…)`, `page.getBy…(…)` in a test | A page object |
+
+Comments are ignored, so a rule can be explained in one. These are the rules that kept Claude's
+automation PRs clean in [flaky-test-radar-e2e](https://github.com/KhushKelowna/flaky-test-radar-e2e).
+To enforce the same rules in CI, run the bundled `guard.mjs` the same way as the validator below.
+
 ### Your specs
 
 Write requirements as Markdown list items with a bold ID, one spec file per area:
@@ -74,7 +93,8 @@ Write requirements as Markdown list items with a bold ID, one spec file per area
 
 Add a `QA-PROFILE.md` to the specs folder to tell the agents what matters most in your product
 (priority examples and risk hot spots). [examples/demo-shop](examples/demo-shop) is a complete
-small project: two specs, a profile and 13 cases, one of them flagged.
+small project: two specs, a profile, 13 cases (one flagged), and a test and page object that pass
+the guardrails.
 
 ### The validator
 
@@ -99,7 +119,7 @@ npm run lint && npm run typecheck && npm test
 npm run check:plugin      # repo rules: names, versions, generic content (docs/requirements.md)
 npm run validate:plugin   # claude plugin validate --strict, pinned Claude Code version
 npm run build             # bundle scripts the plugin runs (commit the result)
-npm run examples          # run the bundled validator on examples/demo-shop
+npm run examples          # run the bundled validator and guard on examples/demo-shop
 claude --plugin-dir plugins/qa-team-kit   # try the plugin locally
 ```
 

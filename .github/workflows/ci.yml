@@ -36,5 +36,5 @@ jobs:
         run: npm run validate:plugin
       - name: Bundled scripts are up to date (REQ-VAL-004)
         run: npm run build -- --check
-      - name: Bundled validator passes on the example project (REQ-DESIGN-005)
+      - name: Bundled validator and guard pass on the example project (REQ-DESIGN-005, REQ-GUARD-008)
         run: npm run examples
