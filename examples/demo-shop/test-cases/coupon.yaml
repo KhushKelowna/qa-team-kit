@@ -1,0 +1,730 @@
+area: COUPON
+spec: 02-coupons.md
+cases:
+  - id: TC-COUPON-001
+    title: Coupon code entered in the basket is shown as the applied coupon
+    traces:
+      - requirement: REQ-COUPON-001
+        quote: A shopper can enter one coupon code in the basket
+    technique: happy-path
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - "`testData.user` is signed in"
+      - The basket has 2 × `testData.product`, total 50.00
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The basket shows `testData.coupon` as the applied coupon
+    testData:
+      user: user-a@example.com
+      product: poster (25.00)
+      coupon: SAVE10
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say how an applied coupon is shown.
+    review:
+      status: draft
+
+  - id: TC-COUPON-002
+    title: SAVE10 on a 50.00 basket reduces the basket total to 45.00
+    traces:
+      - requirement: REQ-COUPON-002
+        quote: The code `SAVE10` takes 10% off the basket total
+    technique: happy-path
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The basket total shows `testData.totalAfter`
+    testData:
+      product: poster (25.00)
+      coupon: SAVE10
+      totalAfter: "45.00"
+    confidence:
+      score: 100
+      rationale: The code and the percentage are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-COUPON-003
+    title: SAVE10 on a 49.99 total rounds 44.991 down to 44.99
+    traces:
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: equivalence-partitioning
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "49.99"
+      coupon: SAVE10
+      totalAfter: "44.99"
+    confidence:
+      score: 100
+      rationale: The percentage and the rounding are stated; rounding the discount or the total gives the same result here.
+    review:
+      status: draft
+
+  - id: TC-COUPON-004
+    title: SAVE10 on a 50.01 total rounds 45.009 up to 45.01
+    traces:
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: equivalence-partitioning
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "50.01"
+      coupon: SAVE10
+      totalAfter: "45.01"
+    confidence:
+      score: 100
+      rationale: The percentage and the rounding are stated; rounding the discount or the total gives the same result here.
+    review:
+      status: draft
+
+  - id: TC-COUPON-005
+    title: SAVE10 on a 20.05 total rounds the half cent in 18.045 up to 18.05
+    traces:
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "20.05"
+      coupon: SAVE10
+      totalAfter: "18.05"
+    assumptions:
+      - The discounted total is rounded, not the discount. Rounding the discount of 2.005 up to 2.01 would give 18.04.
+      - A half cent rounds up. Half-to-even rounding would give 18.04.
+    confidence:
+      score: 60
+      rationale: -15 assumes the total is rounded, not the discount; -15 assumes half cents round up; -10 the exact value has to be inferred.
+    review:
+      status: flagged
+      notes: Is the discount or the discounted total rounded, and does a half cent round up?
+
+  - id: TC-COUPON-006
+    title: SAVE10 applies to a basket of exactly 20.00 before the discount
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A coupon only applies to baskets of 20.00 or more before the discount
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P1
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "20.00"
+      coupon: SAVE10
+      totalAfter: "18.00"
+    confidence:
+      score: 100
+      rationale: The inclusive minimum and "before the discount" are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-COUPON-007
+    title: SAVE10 gives no discount on a basket of 19.99, just below the minimum
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A coupon only applies to baskets of 20.00 or more before the discount
+    technique: boundary-value
+    level: unit
+    priority: P1
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "19.99"
+      coupon: SAVE10
+      totalAfter: "19.99"
+    confidence:
+      score: 100
+      rationale: The minimum is stated exactly, and a coupon that does not apply gives no discount.
+    review:
+      status: draft
+
+  - id: TC-COUPON-008
+    title: SAVE10 applies to a basket of 20.01, just above the minimum
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A coupon only applies to baskets of 20.00 or more before the discount
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the basket total for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The basket total is `testData.totalAfter`
+    testData:
+      totalBefore: "20.01"
+      coupon: SAVE10
+      totalAfter: "18.01"
+    confidence:
+      score: 100
+      rationale: The minimum, the percentage and the rounding are stated; 18.009 rounds to 18.01.
+    review:
+      status: draft
+
+  - id: TC-COUPON-009
+    title: SAVE10 on a basket of 19.99 shows the add-more-items message
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A smaller basket shows the message "Add more items to use this coupon"
+    technique: boundary-value
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 1 × `testData.product`, total 19.99
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The message "Add more items to use this coupon" is shown
+    testData:
+      product: test product (19.99)
+      coupon: SAVE10
+    confidence:
+      score: 100
+      rationale: The condition and the exact message are stated.
+    review:
+      status: draft
+
+  - id: TC-COUPON-010
+    title: Applied SAVE10 stops applying when the basket drops from 25.00 to 12.50
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A coupon only applies to baskets of 20.00 or more before the discount
+    technique: state-transition
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 25.00 before the discount
+      - The coupon `testData.coupon` is applied and the basket total shows 22.50
+    steps:
+      - Change the quantity of the `testData.product` line to 1
+    expected:
+      - The basket total shows 12.50
+    testData:
+      product: mug (12.50)
+      coupon: SAVE10
+    assumptions:
+      - The minimum is checked again whenever the basket changes, not only when the code is entered.
+    confidence:
+      score: 75
+      rationale: -15 assumes the minimum is checked again; -10 the spec leaves the order of applying and changing the basket open.
+    review:
+      status: flagged
+      notes: "test-reviewer: What happens to an applied coupon when the basket falls below 20.00? Is it removed, or kept and reapplied if the basket grows again? The message is now checked in TC-COUPON-027."
+
+  - id: TC-COUPON-011
+    title: Discount is recalculated when the basket grows after SAVE10 is applied
+    traces:
+      - requirement: REQ-COUPON-002
+        quote: The code `SAVE10` takes 10% off the basket total
+    technique: state-transition
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00 before the discount
+      - The coupon `testData.coupon` is applied and the basket total shows 45.00
+    steps:
+      - Change the quantity of the `testData.product` line to 3
+    expected:
+      - The basket total shows 67.50
+    testData:
+      product: poster (25.00)
+      coupon: SAVE10
+    assumptions:
+      - An applied coupon stays applied and follows later basket changes; the spec does not say.
+    confidence:
+      score: 75
+      rationale: -15 assumes the discount follows later basket changes; -10 the spec leaves the order of applying and changing the basket open.
+    review:
+      status: draft
+
+  - id: TC-COUPON-012
+    title: Unknown coupon code shows the not-valid message
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: An unknown code shows the message "This coupon is not valid"
+    technique: negative
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00, with no coupon applied
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.unknownCoupon` and submit it
+    expected:
+      - The message "This coupon is not valid" is shown
+    testData:
+      product: poster (25.00)
+      unknownCoupon: NOTACODE
+    confidence:
+      score: 100
+      rationale: The condition and the exact message are stated.
+    review:
+      status: draft
+
+  - id: TC-COUPON-013
+    title: Unknown coupon code leaves the basket total at 50.00
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: the total does not change
+    technique: negative
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00, with no coupon applied
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.unknownCoupon` and submit it
+    expected:
+      - The basket total shows 50.00
+    testData:
+      product: poster (25.00)
+      unknownCoupon: NOTACODE
+    confidence:
+      score: 100
+      rationale: The condition and the unchanged total are stated exactly.
+    review:
+      status: draft
+
+  - id: TC-COUPON-014
+    title: Unknown code in a basket below 20.00 shows only the not-valid message
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: An unknown code shows the message "This coupon is not valid"
+      - requirement: REQ-COUPON-003
+        quote: A smaller basket shows the message "Add more items to use this coupon"
+    technique: decision-table
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 1 × `testData.product`, total 12.50
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.unknownCoupon` and submit it
+    expected:
+      - The message "This coupon is not valid" is shown
+      - The message "Add more items to use this coupon" is not shown
+    testData:
+      product: mug (12.50)
+      unknownCoupon: NOTACODE
+    assumptions:
+      - The code is checked before the basket minimum, so only one message is shown.
+    confidence:
+      score: 75
+      rationale: -15 assumes the code is checked first; -10 two requirements interact and the spec does not say which one wins.
+    review:
+      status: flagged
+      notes: "test-reviewer: Which message is shown for an unknown code in a basket below 20.00: not-valid, add-more-items, or both?"
+
+  - id: TC-COUPON-015
+    title: Lower-case save10 is treated as an unknown code
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: An unknown code shows the message "This coupon is not valid"
+      - requirement: REQ-COUPON-002
+        quote: The code `SAVE10` takes 10% off
+    technique: error-guessing
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00, with no coupon applied
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The message "This coupon is not valid" is shown
+      - The basket total shows 50.00
+    testData:
+      product: poster (25.00)
+      coupon: save10
+    assumptions:
+      - Codes are case-sensitive, because the spec gives the code only as SAVE10.
+    confidence:
+      score: 65
+      rationale: -15 assumes codes are case-sensitive; -20 the result for another letter case is not in the spec.
+    review:
+      status: flagged
+      notes: Are coupon codes case-sensitive, and are spaces around a code ignored?
+
+  - id: TC-COUPON-016
+    title: Submitting an empty coupon code shows the not-valid message
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: An unknown code shows the message "This coupon is not valid"
+    technique: error-guessing
+    level: ui
+    priority: P2
+    risk: low
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00, with no coupon applied
+    steps:
+      - Open the basket
+      - Leave the coupon field empty and submit it
+    expected:
+      - The message "This coupon is not valid" is shown
+    testData:
+      product: poster (25.00)
+    assumptions:
+      - An empty code can be submitted and counts as an unknown code.
+    confidence:
+      score: 65
+      rationale: -15 assumes an empty code counts as unknown; -20 the result for an empty code is not in the spec.
+    review:
+      status: flagged
+      notes: What happens when the shopper submits an empty coupon field?
+
+  - id: TC-COUPON-017
+    title: Second valid coupon replaces SAVE10 instead of adding to it
+    traces:
+      - requirement: REQ-COUPON-005
+        quote: Entering a second coupon replaces the first
+      - requirement: REQ-COUPON-001
+        quote: enter one coupon code in the basket
+    technique: state-transition
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The test coupon `testData.secondCoupon` exists and takes 20% off
+      - The basket has 2 × `testData.product`, total 50.00 before the discount
+      - The coupon `testData.firstCoupon` is applied and the basket total shows 45.00
+    steps:
+      - Enter the coupon `testData.secondCoupon` and submit it
+    expected:
+      - The basket shows `testData.secondCoupon` as the applied coupon
+      - The basket no longer shows `testData.firstCoupon`
+      - The basket total shows 40.00
+    testData:
+      product: poster (25.00)
+      firstCoupon: SAVE10
+      secondCoupon: TEST20
+    assumptions:
+      - A second valid coupon can be set up for the test. The spec defines only SAVE10.
+      - The second coupon is also a percentage off the total before any discount.
+    confidence:
+      score: 60
+      rationale: -15 assumes a second valid coupon exists; -15 assumes how the second coupon is calculated; -10 the spec does not say how an applied coupon is shown.
+    review:
+      status: flagged
+      notes: Which valid coupons exist besides SAVE10? Without a second one this case cannot run.
+
+  - id: TC-COUPON-018
+    title: Entering SAVE10 twice takes the 10% off only once
+    traces:
+      - requirement: REQ-COUPON-005
+        quote: Entering a second coupon replaces the first
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: state-transition
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00 before the discount
+      - The coupon `testData.coupon` is applied and the basket total shows 45.00
+    steps:
+      - Enter the coupon `testData.coupon` again and submit it
+    expected:
+      - The basket total shows 45.00
+    testData:
+      product: poster (25.00)
+      coupon: SAVE10
+    assumptions:
+      - Entering the same code again counts as a second coupon that replaces the first.
+    confidence:
+      score: 85
+      rationale: -15 assumes the replacement rule covers the same code.
+    review:
+      status: draft
+
+  - id: TC-COUPON-019
+    title: Unknown code entered after SAVE10 keeps the discounted total
+    traces:
+      - requirement: REQ-COUPON-004
+        quote: the total does not change
+      - requirement: REQ-COUPON-005
+        quote: Entering a second coupon replaces the first
+    technique: decision-table
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 2 × `testData.product`, total 50.00 before the discount
+      - The coupon `testData.coupon` is applied and the basket total shows 45.00
+    steps:
+      - Enter the coupon `testData.unknownCoupon` and submit it
+    expected:
+      - The basket total shows 45.00
+    testData:
+      product: poster (25.00)
+      coupon: SAVE10
+      unknownCoupon: NOTACODE
+    assumptions:
+      - Only a valid coupon replaces the first, so the unchanged total is the discounted one.
+    confidence:
+      score: 75
+      rationale: -15 assumes an unknown code does not replace the applied coupon; -10 two requirements interact and the spec does not say which one wins.
+    review:
+      status: draft
+
+  - id: TC-COUPON-020
+    title: Basket of 50.01 that drops to 45.01 with SAVE10 pays the 4.99 delivery fee
+    traces:
+      - requirement: REQ-COUPON-006
+        quote: Free delivery is decided on the basket total after the coupon
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: decision-table
+    level: ui
+    priority: P1
+    risk: high
+    preconditions:
+      - The basket has 1 × `testData.product`, total 50.01, and the delivery is free
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The delivery fee shows 4.99
+    testData:
+      product: lamp (50.01)
+      coupon: SAVE10
+    confidence:
+      score: 100
+      rationale: The total to use is stated exactly; REQ-BASKET-005 states the 50.00 limit and the 4.99 fee.
+    review:
+      status: draft
+
+  - id: TC-COUPON-021
+    title: Basket total of exactly 50.00 after SAVE10 gets free delivery
+    traces:
+      - requirement: REQ-COUPON-006
+        quote: Free delivery is decided on the basket total after the coupon
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P1
+    risk: high
+    steps:
+      - Calculate the delivery fee for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The delivery fee is 0.00
+    testData:
+      totalBefore: "55.56"
+      coupon: SAVE10
+      totalAfter: "50.00"
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say how free delivery is expressed. REQ-BASKET-005 states the inclusive 50.00 limit.
+    review:
+      status: draft
+
+  - id: TC-COUPON-022
+    title: Basket total of 49.99 after SAVE10 pays the 4.99 delivery fee
+    traces:
+      - requirement: REQ-COUPON-006
+        quote: Free delivery is decided on the basket total after the coupon
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P1
+    risk: high
+    steps:
+      - Calculate the delivery fee for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The delivery fee is 4.99
+    testData:
+      totalBefore: "55.54"
+      coupon: SAVE10
+      totalAfter: "49.99"
+    confidence:
+      score: 100
+      rationale: The total to use is stated exactly; REQ-BASKET-005 states the 50.00 limit and the 4.99 fee.
+    review:
+      status: draft
+
+  - id: TC-COUPON-023
+    title: Basket total of 50.01 after SAVE10 gets free delivery
+    traces:
+      - requirement: REQ-COUPON-006
+        quote: Free delivery is decided on the basket total after the coupon
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the delivery fee for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The delivery fee is 0.00
+    testData:
+      totalBefore: "55.57"
+      coupon: SAVE10
+      totalAfter: "50.01"
+    confidence:
+      score: 90
+      rationale: -10 the spec does not say how free delivery is expressed. REQ-BASKET-005 states the 50.00 limit.
+    review:
+      status: draft
+
+  - id: TC-COUPON-024
+    title: Discounted total of 49.995 is rounded to 50.00 first, so delivery is free
+    traces:
+      - requirement: REQ-COUPON-006
+        quote: Free delivery is decided on the basket total after the coupon
+      - requirement: REQ-COUPON-002
+        quote: takes 10% off the basket total, rounded to two decimals
+    technique: boundary-value
+    level: unit
+    priority: P2
+    risk: high
+    steps:
+      - Calculate the delivery fee for `testData.totalBefore` with the coupon `testData.coupon`
+    expected:
+      - The delivery fee is 0.00
+    testData:
+      totalBefore: "55.55"
+      coupon: SAVE10
+    assumptions:
+      - Delivery is decided on the rounded total, not on 49.995.
+      - The discounted total is rounded, not the discount. Half-up and half-to-even both give 50.00. Rounding the discount of 5.555 up to 5.56 would give 49.99 and a 4.99 fee.
+    confidence:
+      score: 60
+      rationale: -15 assumes the rounded total decides delivery; -15 assumes the total is rounded, not the discount; -10 the spec does not say how free delivery is expressed.
+    review:
+      status: flagged
+      notes: "test-reviewer: Is free delivery decided on the rounded total or on 49.995? Whether the discount or the total is rounded (TC-COUPON-005) changes this result too."
+
+  - id: TC-COUPON-025
+    title: Coupon code field in the basket keeps the same data-testid after a reload
+    traces:
+      - requirement: REQ-GEN-001
+        quote: Every interactive element has a stable `data-testid` attribute
+    technique: happy-path
+    level: ui
+    priority: P3
+    risk: low
+    preconditions:
+      - The basket has 1 × `testData.product`
+    steps:
+      - Open the basket
+      - Note the data-testid value of the coupon code field
+      - Reload the page
+      - Read the data-testid value of the coupon code field again
+    expected:
+      - The coupon code field has a non-empty data-testid attribute before the reload
+      - The data-testid value after the reload equals the value before it
+    testData:
+      product: poster (25.00)
+    assumptions:
+      - Stable means at least that the value does not change when the page is reloaded.
+    confidence:
+      score: 80
+      rationale: -15 assumes what stable means; -5 the word "stable" is vague.
+    review:
+      status: draft
+
+  - id: TC-COUPON-026
+    title: SAVE10 on a basket of exactly 20.00 does not show the add-more-items message
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A coupon only applies to baskets of 20.00 or more before the discount
+      - requirement: REQ-COUPON-003
+        quote: A smaller basket shows the message "Add more items to use this coupon"
+    technique: boundary-value
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 1 × `testData.product`, total 20.00
+    steps:
+      - Open the basket
+      - Enter the coupon `testData.coupon` and submit it
+    expected:
+      - The message "Add more items to use this coupon" is not shown
+    testData:
+      product: test product (20.00)
+      coupon: SAVE10
+    confidence:
+      score: 100
+      rationale: The inclusive minimum and the condition for the message are stated exactly.
+    review:
+      status: draft
+      notes: "test-reviewer: added, the upper side of the message boundary had no case."
+
+  - id: TC-COUPON-027
+    title: Basket dropping from 25.00 to 12.50 with SAVE10 applied shows the add-more-items message
+    traces:
+      - requirement: REQ-COUPON-003
+        quote: A smaller basket shows the message "Add more items to use this coupon"
+    technique: state-transition
+    level: ui
+    priority: P2
+    risk: medium
+    preconditions:
+      - The basket has 2 × `testData.product`, total 25.00 before the discount
+      - The coupon `testData.coupon` is applied and the basket total shows 22.50
+    steps:
+      - Change the quantity of the `testData.product` line to 1
+    expected:
+      - The message "Add more items to use this coupon" is shown
+    testData:
+      product: mug (12.50)
+      coupon: SAVE10
+    assumptions:
+      - The minimum is checked again whenever the basket changes, not only when the code is entered.
+      - The message also appears when an applied coupon stops applying, without the code being entered again.
+    confidence:
+      score: 60
+      rationale: -15 assumes the minimum is checked again; -15 assumes the message appears without a new entry; -10 the spec leaves the order of applying and changing the basket open.
+    review:
+      status: flagged
+      notes: "test-reviewer: split from TC-COUPON-010. Is the add-more-items message shown when an applied coupon stops applying, without the code being entered again?"
