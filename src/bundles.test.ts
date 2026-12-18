@@ -1,6 +1,6 @@
-/** Runs the committed bundles the way Claude Code and CI run them (REQ-VAL-003, REQ-GUARD-007, 008). */
+/** Runs the committed bundles the way Claude Code and CI run them (REQ-VAL-003, REQ-GUARD-007, 008, 010). */
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,12 +9,12 @@ const ROOT = join(import.meta.dirname, "..");
 const SCRIPTS = join(ROOT, "plugins", "qa-team-kit", "scripts");
 const DEMO = join(ROOT, "examples", "demo-shop");
 
-function run(script: string, args: string[], input?: string, cwd = DEMO) {
+function run(script: string, args: string[], input?: string, cwd = DEMO, env: Record<string, string> = {}) {
   return spawnSync(process.execPath, [join(SCRIPTS, script), ...args], {
     cwd,
     input,
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: DEMO },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: DEMO, ...env },
   });
 }
 
@@ -44,6 +44,17 @@ describe("guard-hook.mjs", () => {
     const result = run("guard-hook.mjs", args, edit("tests/a.spec.ts", "await page.waitForTimeout(1);"));
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('Using "tests"');
+  });
+
+  it("REQ-GUARD-010: reads the folders from the plugin options in the environment", () => {
+    const env = { CLAUDE_PLUGIN_OPTION_TESTS_DIR: "e2e", CLAUDE_PLUGIN_OPTION_PAGES_DIR: "e2e/pages" };
+    expect(run("guard-hook.mjs", [], edit("tests/a.spec.ts", "test.only("), DEMO, env).status).toBe(0);
+    expect(run("guard-hook.mjs", [], edit("e2e/a.spec.ts", "test.only("), DEMO, env).status).toBe(2);
+  });
+
+  it("REQ-GUARD-010: the plugin's hook command passes no option placeholders", () => {
+    const hooks = readFileSync(join(ROOT, "plugins", "qa-team-kit", "hooks", "hooks.json"), "utf8");
+    expect(hooks).not.toContain("user_config");
   });
 
   it("REQ-GUARD-007: reports bad input without blocking", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSource, isGuardedPath, resolveFolders } from "./guardrails.ts";
+import { checkSource, folderArgs, isGuardedPath, resolveFolders } from "./guardrails.ts";
 
 const rulesIn = (source: string, path = "tests/web/x.spec.ts") => checkSource(source, path).map((v) => v.rule);
 
@@ -172,5 +172,20 @@ describe("folder arguments", () => {
   it("REQ-GUARD-009: still blocks a bad test when the placeholder was not substituted", () => {
     const { folders } = resolveFolders({ tests: "${user_config.tests_dir}", pages: "${user_config.pages_dir}" });
     expect(checkSource("await page.waitForTimeout(500);", "tests/a.spec.ts", folders)).not.toEqual([]);
+  });
+});
+
+describe("where the hook gets its folders", () => {
+  it("REQ-GUARD-010: uses the plugin options from the environment", () => {
+    const env = { CLAUDE_PLUGIN_OPTION_TESTS_DIR: "e2e", CLAUDE_PLUGIN_OPTION_PAGES_DIR: "e2e/pages" };
+    expect(folderArgs({}, env)).toEqual({ tests: "e2e", pages: "e2e/pages" });
+  });
+
+  it("REQ-GUARD-010: lets a command-line flag win over the environment", () => {
+    expect(folderArgs({ tests: "spec" }, { CLAUDE_PLUGIN_OPTION_TESTS_DIR: "e2e" })).toEqual({ tests: "spec", pages: undefined });
+  });
+
+  it("REQ-GUARD-010: leaves the defaults to resolveFolders when no option is set", () => {
+    expect(resolveFolders(folderArgs({}, {})).folders).toEqual({ tests: "tests", pages: "src/pages" });
   });
 });

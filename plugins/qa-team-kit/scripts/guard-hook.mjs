@@ -13,6 +13,10 @@ import { parseArgs } from "node:util";
 
 // src/lib/guardrails.ts
 var DEFAULT_FOLDERS = { tests: "tests", pages: "src/pages" };
+function folderArgs(flags, env) {
+  const option = (key) => env[`CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`] ?? env[`CLAUDE_PLUGIN_OPTION_${key}`];
+  return { tests: flags.tests ?? option("tests_dir"), pages: flags.pages ?? option("pages_dir") };
+}
 function resolveFolders(args) {
   const warnings = [];
   const pick2 = (key) => {
@@ -12412,7 +12416,7 @@ async function main() {
     options: { tests: { type: "string" }, pages: { type: "string" } },
     strict: true
   });
-  const { folders, warnings } = resolveFolders(values);
+  const { folders, warnings } = resolveFolders(folderArgs(values, process.env));
   for (const warning of warnings) console.error(warning);
   const edit = editFromHookInput(JSON.parse(await readStdin()));
   if (!edit) return;

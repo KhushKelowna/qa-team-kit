@@ -8,13 +8,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/guard-hook.mjs",
-              "--tests",
-              "${user_config.tests_dir}",
-              "--pages",
-              "${user_config.pages_dir}"
-            ],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/guard-hook.mjs"],
             "timeout": 10
           }
         ]

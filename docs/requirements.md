@@ -154,8 +154,8 @@ bundled `guard.mjs`.
   tells Claude which rule and line. Files outside the two folders are not checked. A file path is
   matched relative to the project root, and a folder matches at any depth (`tests/` also matches
   `e2e/tests/`).
-- **REQ-GUARD-007:** The hook runs as `node guard-hook.mjs --tests <dir> --pages <dir>` from the
-  plugin's `hooks/hooks.json`, with no install. Hook input that is not a file edit is ignored. If
+- **REQ-GUARD-007:** The hook runs as `node guard-hook.mjs` from the plugin's `hooks/hooks.json`,
+  with no install. Hook input that is not a file edit is ignored. If
   the hook itself fails (bad input, a bug), it reports the error without blocking, so a broken hook
   can never lock Claude out of every file.
 - **REQ-GUARD-008:** `node guard.mjs --tests <dir> --pages <dir>` checks every guarded file in the
@@ -165,6 +165,11 @@ bundled `guard.mjs`.
   `${...}` placeholder (for example when the plugin's options were not filled in) falls back to the
   default folder (`tests` or `src/pages`) with a warning on stderr. The guardrails never silently
   turn off because a folder could not be read.
+- **REQ-GUARD-010:** The hook's command has no `${user_config...}` arguments, because Claude Code
+  refuses to start a hook whose option has no saved value (it does not use the option's default),
+  and a hook that does not start blocks nothing. The hook reads the folders from
+  `CLAUDE_PLUGIN_OPTION_TESTS_DIR` and `CLAUDE_PLUGIN_OPTION_PAGES_DIR` when set; `--tests` and
+  `--pages` flags win over them.
 
 ## Automating a test case (`REQ-AUTO`)
 
