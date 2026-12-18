@@ -12,7 +12,7 @@ made generic so any team can install them.
 - Skills in `plugins/qa-team-kit/skills/<name>/SKILL.md`, agents in `plugins/qa-team-kit/agents/`,
   hooks in `plugins/qa-team-kit/hooks/`.
 - `docs/requirements.md` holds this repo's requirements (`REQ-PLUG`, `REQ-CFG`, `REQ-SETUP`,
-  `REQ-SPEC`, `REQ-FMT`, `REQ-VAL`, `REQ-RULE`, `REQ-DESIGN`, `REQ-GUARD`, `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
+  `REQ-SPEC`, `REQ-FMT`, `REQ-VAL`, `REQ-RULE`, `REQ-DESIGN`, `REQ-GUARD`, `REQ-AUTO`, `REQ-HEAL`, `REQ-BUG`, `REQ-CI`). Update it first when behaviour changes, and reference the IDs in test names.
 
 ## Plugin rules
 
