@@ -25,6 +25,10 @@ const BUNDLES = [
   { entry: "scripts/validate-cases.ts", out: "plugins/qa-team-kit/scripts/validate-cases.mjs" },
   { entry: "scripts/guard-hook.ts", out: "plugins/qa-team-kit/scripts/guard-hook.mjs" },
   { entry: "scripts/guard.ts", out: "plugins/qa-team-kit/scripts/guard.mjs" },
+  { entry: "scripts/case-brief.ts", out: "plugins/qa-team-kit/scripts/case-brief.mjs" },
+  { entry: "scripts/heal-brief.ts", out: "plugins/qa-team-kit/scripts/heal-brief.mjs" },
+  { entry: "scripts/heal-check.ts", out: "plugins/qa-team-kit/scripts/heal-check.mjs" },
+  { entry: "scripts/testid-snapshot.ts", out: "plugins/qa-team-kit/scripts/testid-snapshot.mjs" },
 ];
 // The yaml package ships CommonJS for node, so the ESM bundle needs a real require.
 const BANNER = [
