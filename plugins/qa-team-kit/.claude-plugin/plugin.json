@@ -1,0 +1,29 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "qa-team-kit",
+  "displayName": "QA Team Kit",
+  "version": "0.1.0",
+  "description": "Design test cases traced to requirements with confidence scores, review them, and keep test automation honest with guardrail hooks.",
+  "author": {
+    "name": "KhushKelowna",
+    "url": "https://github.com/KhushKelowna"
+  },
+  "homepage": "https://github.com/KhushKelowna/qa-team-kit#readme",
+  "repository": "https://github.com/KhushKelowna/qa-team-kit",
+  "license": "MIT",
+  "keywords": ["qa", "testing", "test-design", "playwright", "traceability"],
+  "userConfig": {
+    "specs_dir": {
+      "type": "string",
+      "title": "Specs folder",
+      "description": "Folder with the requirement specs, relative to the project root.",
+      "default": "specs"
+    },
+    "cases_dir": {
+      "type": "string",
+      "title": "Test cases folder",
+      "description": "Folder with the test case YAML files, relative to the project root.",
+      "default": "test-cases"
+    }
+  }
+}
