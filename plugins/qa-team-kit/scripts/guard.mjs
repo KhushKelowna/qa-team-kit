@@ -9,6 +9,21 @@ import { parseArgs } from "node:util";
 
 // src/lib/guardrails.ts
 var DEFAULT_FOLDERS = { tests: "tests", pages: "src/pages" };
+function resolveFolders(args) {
+  const warnings = [];
+  const pick = (key) => {
+    const value = args[key];
+    if (value === void 0) return DEFAULT_FOLDERS[key];
+    if (value.trim() === "" || value.includes("${")) {
+      warnings.push(
+        `qa-team-kit: --${key} "${value}" is not a folder (plugin option not set?). Using "${DEFAULT_FOLDERS[key]}".`
+      );
+      return DEFAULT_FOLDERS[key];
+    }
+    return value;
+  };
+  return { folders: { tests: pick("tests"), pages: pick("pages") }, warnings };
+}
 var CHECKS = [
   {
     rule: "REQ-GUARD-001",
@@ -97,10 +112,11 @@ async function listFiles(dir) {
 }
 async function main() {
   const { values } = parseArgs({
-    options: { tests: { type: "string", default: "tests" }, pages: { type: "string", default: "src/pages" } },
+    options: { tests: { type: "string" }, pages: { type: "string" } },
     strict: true
   });
-  const folders = { tests: values.tests, pages: values.pages };
+  const { folders, warnings } = resolveFolders(values);
+  for (const warning of warnings) console.error(warning);
   const root = process.cwd();
   const paths = [...await listFiles(join(root, folders.tests)), ...await listFiles(join(root, folders.pages))];
   const files = [...new Set(paths.map((p) => relative(root, p).split(sep).join("/")))].filter((p) => isGuardedPath(p, folders)).sort();

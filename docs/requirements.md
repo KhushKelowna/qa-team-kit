@@ -161,6 +161,10 @@ bundled `guard.mjs`.
 - **REQ-GUARD-008:** `node guard.mjs --tests <dir> --pages <dir>` checks every guarded file in the
   project, prints each violation as `file:line rule message`, and exits with code 1 if there is
   any. `/qa-team-kit:guard` runs it and explains the results.
+- **REQ-GUARD-009:** A folder argument that is empty or still holds an unsubstituted
+  `${...}` placeholder (for example when the plugin's options were not filled in) falls back to the
+  default folder (`tests` or `src/pages`) with a warning on stderr. The guardrails never silently
+  turn off because a folder could not be read.
 
 ## Automating a test case (`REQ-AUTO`)
 

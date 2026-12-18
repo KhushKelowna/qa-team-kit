@@ -39,6 +39,13 @@ describe("guard-hook.mjs", () => {
     expect(run("guard-hook.mjs", args, edit("e2e/a.spec.ts", "test.only(")).status).toBe(2);
   });
 
+  it("REQ-GUARD-009: still blocks when the plugin options were not substituted", () => {
+    const args = ["--tests", "${user_config.tests_dir}", "--pages", "${user_config.pages_dir}"];
+    const result = run("guard-hook.mjs", args, edit("tests/a.spec.ts", "await page.waitForTimeout(1);"));
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('Using "tests"');
+  });
+
   it("REQ-GUARD-007: reports bad input without blocking", () => {
     const result = run("guard-hook.mjs", [], "not json");
     expect(result.status).toBe(1);

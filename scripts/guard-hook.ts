@@ -7,7 +7,7 @@
  */
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
-import { checkSource, formatViolations } from "../src/lib/guardrails.ts";
+import { checkSource, formatViolations, resolveFolders } from "../src/lib/guardrails.ts";
 import { editFromHookInput } from "../src/lib/hook-input.ts";
 
 async function readStdin(): Promise<string> {
@@ -18,14 +18,16 @@ async function readStdin(): Promise<string> {
 
 async function main(): Promise<void> {
   const { values } = parseArgs({
-    options: { tests: { type: "string", default: "tests" }, pages: { type: "string", default: "src/pages" } },
+    options: { tests: { type: "string" }, pages: { type: "string" } },
     strict: true,
   });
+  const { folders, warnings } = resolveFolders(values);
+  for (const warning of warnings) console.error(warning);
   const edit = editFromHookInput(JSON.parse(await readStdin()) as unknown);
   if (!edit) return;
 
   const path = relative(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), edit.filePath);
-  const violations = checkSource(edit.text, path, { tests: values.tests, pages: values.pages });
+  const violations = checkSource(edit.text, path, folders);
   if (violations.length === 0) return;
   console.error(
     "Blocked by the qa-team-kit test guardrails. Line numbers are within the new text.\n" +

@@ -19,6 +19,30 @@ export interface GuardFolders {
 
 export const DEFAULT_FOLDERS: GuardFolders = { tests: "tests", pages: "src/pages" };
 
+/**
+ * Turns the hook's and CLI's folder arguments into folders (REQ-GUARD-009). A blank value or one
+ * that still holds a `${...}` placeholder falls back to the default with a warning, so the
+ * guardrails never silently guard a folder that does not exist. A missing value uses the default.
+ */
+export function resolveFolders(args: { tests?: string | undefined; pages?: string | undefined }): {
+  folders: GuardFolders;
+  warnings: string[];
+} {
+  const warnings: string[] = [];
+  const pick = (key: keyof GuardFolders): string => {
+    const value = args[key];
+    if (value === undefined) return DEFAULT_FOLDERS[key];
+    if (value.trim() === "" || value.includes("${")) {
+      warnings.push(
+        `qa-team-kit: --${key} "${value}" is not a folder (plugin option not set?). Using "${DEFAULT_FOLDERS[key]}".`,
+      );
+      return DEFAULT_FOLDERS[key];
+    }
+    return value;
+  };
+  return { folders: { tests: pick("tests"), pages: pick("pages") }, warnings };
+}
+
 interface Check {
   rule: GuardRule;
   pattern: RegExp;

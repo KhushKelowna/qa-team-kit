@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSource, isGuardedPath } from "./guardrails.ts";
+import { checkSource, isGuardedPath, resolveFolders } from "./guardrails.ts";
 
 const rulesIn = (source: string, path = "tests/web/x.spec.ts") => checkSource(source, path).map((v) => v.rule);
 
@@ -145,5 +145,32 @@ describe("configured folders", () => {
   it("REQ-GUARD-004: names the configured page objects folder in the locator message", () => {
     const [violation] = checkSource('page.getByRole("button");', "e2e/specs/a.spec.ts", folders);
     expect(violation?.message).toContain("e2e/pages");
+  });
+});
+
+describe("folder arguments", () => {
+  it("REQ-GUARD-009: keeps folders that were filled in", () => {
+    expect(resolveFolders({ tests: "e2e", pages: "e2e/pages" })).toEqual({
+      folders: { tests: "e2e", pages: "e2e/pages" },
+      warnings: [],
+    });
+  });
+
+  it("REQ-GUARD-009: falls back to the defaults for an unsubstituted placeholder", () => {
+    const result = resolveFolders({ tests: "${user_config.tests_dir}", pages: "${user_config.pages_dir}" });
+    expect(result.folders).toEqual({ tests: "tests", pages: "src/pages" });
+    expect(result.warnings).toHaveLength(2);
+    expect(result.warnings[0]).toContain("${user_config.tests_dir}");
+  });
+
+  it("REQ-GUARD-009: falls back to the default for a missing or empty folder", () => {
+    const result = resolveFolders({ tests: "  ", pages: undefined });
+    expect(result.folders).toEqual({ tests: "tests", pages: "src/pages" });
+    expect(result.warnings).toHaveLength(1);
+  });
+
+  it("REQ-GUARD-009: still blocks a bad test when the placeholder was not substituted", () => {
+    const { folders } = resolveFolders({ tests: "${user_config.tests_dir}", pages: "${user_config.pages_dir}" });
+    expect(checkSource("await page.waitForTimeout(500);", "tests/a.spec.ts", folders)).not.toEqual([]);
   });
 });

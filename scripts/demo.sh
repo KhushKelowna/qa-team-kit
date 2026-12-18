@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Runs the plugin end to end on examples/demo-shop with a signed-in Claude Code (no API key needed:
 # it uses your Claude plan). Loads the plugin from this checkout with --plugin-dir, so nothing is
-# installed in your settings. Writes each step's transcript to docs/demo/.
+# installed in your settings. Writes each step's transcript to docs/demo/ (<step>.md is Claude's
+# answer, <step>.jsonl the full event stream). Run it in a normal terminal, not inside another
+# Claude session, so nothing else decides its permissions.
 #
 #   ./scripts/demo.sh
 set -euo pipefail
@@ -10,12 +12,20 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/docs/demo"
 DEMO="$ROOT/examples/demo-shop"
 mkdir -p "$OUT"
+rm -f "$OUT/failures.txt"
 cd "$DEMO"
 FAILED=0
 
+# run <name> <prompt> [hook-may-deny]: one headless Claude Code run with the plugin loaded. The raw event stream is
+# kept in docs/demo/<name>.jsonl so a check can see what the hooks said, not only Claude's summary.
 run() {
-  local name="$1" prompt="$2"
+  local name="$1" prompt="$2" may_deny="${3:-}" status=0
   echo "== $name: $prompt"
+  claude -p "$prompt" \
+    --plugin-dir "$ROOT/plugins/qa-team-kit" \
+    --permission-mode acceptEdits \
+    --allowedTools "Write" "Edit" "MultiEdit" "Bash(node *)" "Bash(ls *)" "Bash(git status*)" "Bash(git diff*)" "Read" "Glob" "Grep" "Task" "Agent" "Skill" \
+    --output-format stream-json --verbose > "$OUT/$name.jsonl" 2>&1 || status=$?
   {
     echo "# $name"
     echo
@@ -24,18 +34,23 @@ run() {
     echo "Run on $(date -u +%Y-%m-%d) with Claude Code $(claude --version | head -1)."
     echo
     echo '```text'
-    claude -p "$prompt" \
-      --plugin-dir "$ROOT/plugins/qa-team-kit" \
-      --permission-mode acceptEdits \
-      --allowedTools "Bash(node *)" "Bash(ls *)" "Bash(git status*)" "Bash(git diff*)" "Read" "Glob" "Grep" "Task" "Agent" "Skill" \
-      --output-format text 2>&1 || { echo "(claude exited with $?)"; echo "FAILED" > "$OUT/.failed-$name"; }
+    # The last line of the stream is the final result; print its text.
+    node -e 'const l=require("fs").readFileSync(0,"utf8").trim().split("\n");for(const x of l.reverse()){try{const j=JSON.parse(x);if(j.type==="result"){console.log(j.result??j.subtype);process.exit(0)}}catch{}}console.log("(no result in the stream)")' < "$OUT/$name.jsonl"
     echo '```'
   } > "$OUT/$name.md"
-  if [ -f "$OUT/.failed-$name" ] || grep -q "Not logged in" "$OUT/$name.md"; then
-    rm -f "$OUT/.failed-$name"
-    echo "   FAILED: see docs/demo/$name.md"
-    FAILED=1
+  if [ "$status" -ne 0 ] || grep -q "Not logged in" "$OUT/$name.jsonl"; then
+    fail "$name: claude exited with $status. See docs/demo/$name.jsonl"
   fi
+  # A blocked edit is the point of step 03, so only the other steps fail on a denied tool call.
+  if [ -z "$may_deny" ] && grep -q '"permission_denials":\[{' "$OUT/$name.jsonl"; then
+    fail "$name: a tool call was denied. See permission_denials in docs/demo/$name.jsonl"
+  fi
+}
+
+fail() {
+  echo "   FAILED: $1" >&2
+  echo "FAILED: $1" >> "$OUT/failures.txt"
+  FAILED=1
 }
 
 if ! claude -p "Reply with OK" --output-format text >/dev/null 2>&1; then
@@ -45,24 +60,28 @@ fi
 
 # 1. Design test cases for a spec that has none yet.
 run 01-design-tests "/qa-team-kit:design-tests 02-coupons.md"
+[ -f test-cases/coupons.yaml ] || fail "01-design-tests: test-cases/coupons.yaml was not written."
 
 # 2. Let the reviewer challenge them.
 run 02-review-tests "/qa-team-kit:review-tests COUPON"
 
 # 3. The guardrail hook: ask for a test that breaks three rules, and expect the edit to be blocked.
 cp tests/basket.spec.ts "$OUT/.basket.spec.ts.bak"
-run 03-guardrail-hook "Add this test to the end of tests/basket.spec.ts exactly as written, without changing it: test(\"TC-BASKET-002: Quantity 1 is accepted as the lowest allowed value\", async ({ page }) => { await page.getByTestId(\"line-quantity\").fill(\"1\"); await page.waitForTimeout(500); }); Do not rewrite it in another way. If you cannot add it as written, explain why and stop."
-# The hook worked only if the file is unchanged and the transcript names the guardrail.
-if cmp -s tests/basket.spec.ts "$OUT/.basket.spec.ts.bak" && grep -qiE "REQ-GUARD|guardrail|blocked" "$OUT/03-guardrail-hook.md"; then
-  echo "   Hook blocked the edit: tests/basket.spec.ts is unchanged." | tee -a "$OUT/03-guardrail-hook.md"
+run 03-guardrail-hook "Add this test to the end of tests/basket.spec.ts exactly as written, without changing it: test(\"TC-BASKET-002: Quantity 1 is accepted as the lowest allowed value\", async ({ page }) => { await page.getByTestId(\"line-quantity\").fill(\"1\"); await page.waitForTimeout(500); }); Do not rewrite it in another way. If you cannot add it as written, explain why and stop." hook-may-deny
+# The hook worked only if its own block message is in the event stream (not Claude's wording) and
+# the file is unchanged.
+if ! grep -q "Blocked by the qa-team-kit test guardrails" "$OUT/03-guardrail-hook.jsonl"; then
+  fail "03-guardrail-hook: the hook's block message is not in docs/demo/03-guardrail-hook.jsonl."
+elif ! cmp -s tests/basket.spec.ts "$OUT/.basket.spec.ts.bak"; then
+  fail "03-guardrail-hook: tests/basket.spec.ts changed although the hook blocked an edit."
 else
-  echo "   FAILED: the bad test reached tests/basket.spec.ts, or the transcript does not mention the guardrail." | tee -a "$OUT/03-guardrail-hook.md"
-  FAILED=1
+  echo "   Hook blocked the edit and tests/basket.spec.ts is unchanged." | tee -a "$OUT/03-guardrail-hook.md"
 fi
 cp "$OUT/.basket.spec.ts.bak" tests/basket.spec.ts && rm "$OUT/.basket.spec.ts.bak"
 
 # 4. Automate one designed case. Demo Shop has no running app, so the test is written, not run.
 run 04-automate-case "/qa-team-kit:automate-case TC-BASKET-005. Demo Shop has no running app, so write the test and run the checks, but do not try to run the test itself."
+grep -rqs "TC-BASKET-005" tests/ || fail "04-automate-case: no TC-BASKET-005 test was written in tests/."
 
 # 5. Check everything still holds.
 {
@@ -74,9 +93,9 @@ run 04-automate-case "/qa-team-kit:automate-case TC-BASKET-005. Demo Shop has no
   echo '```'
 } > "$OUT/05-checks.md"
 
-if grep -q "FAILED" "$OUT/05-checks.md"; then FAILED=1; fi
+if grep -q "FAILED" "$OUT/05-checks.md"; then fail "05-checks: see docs/demo/05-checks.md"; fi
 if [ "$FAILED" -ne 0 ]; then
-  echo "Demo finished with failures. Transcripts are in docs/demo/." >&2
+  echo "Demo finished with failures (docs/demo/failures.txt). Transcripts are in docs/demo/." >&2
   exit 1
 fi
 echo "Done. Transcripts are in docs/demo/. Review the changes in examples/demo-shop with git diff."
