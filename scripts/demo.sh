@@ -38,12 +38,19 @@ run() {
     node -e 'const l=require("fs").readFileSync(0,"utf8").trim().split("\n");for(const x of l.reverse()){try{const j=JSON.parse(x);if(j.type==="result"){console.log(j.result??j.subtype);process.exit(0)}}catch{}}console.log("(no result in the stream)")' < "$OUT/$name.jsonl"
     echo '```'
   } > "$OUT/$name.md"
+  if grep -qE "hit your [^ ]+ limit|usage limit" "$OUT/$name.jsonl"; then
+    echo "Your Claude plan's usage limit was reached during $name. Run the demo again after it resets." >&2
+    exit 1
+  fi
   if [ "$status" -ne 0 ] || grep -q "Not logged in" "$OUT/$name.jsonl"; then
     fail "$name: claude exited with $status. See docs/demo/$name.jsonl"
   fi
-  # A blocked edit is the point of step 03, so only the other steps fail on a denied tool call.
-  if [ -z "$may_deny" ] && grep -q '"permission_denials":\[{' "$OUT/$name.jsonl"; then
-    fail "$name: a tool call was denied. See permission_denials in docs/demo/$name.jsonl"
+  # A refused Bash command is fine (Claude reads the file another way). A refused file write is not,
+  # except in step 03, where a blocked edit is the point.
+  local denied
+  denied="$(node -e 'const l=require("fs").readFileSync(0,"utf8").split("\n");const d=new Set();for(const x of l){try{const j=JSON.parse(x);for(const p of j.permission_denials??[])if(/^(Write|Edit|MultiEdit|NotebookEdit)$/.test(p.tool_name))d.add(p.tool_name)}catch{}}console.log([...d].join(","))' < "$OUT/$name.jsonl")"
+  if [ -z "$may_deny" ] && [ -n "$denied" ]; then
+    fail "$name: file writes were denied ($denied). See permission_denials in docs/demo/$name.jsonl"
   fi
 }
 
@@ -53,8 +60,9 @@ fail() {
   FAILED=1
 }
 
-if ! claude -p "Reply with OK" --output-format text >/dev/null 2>&1; then
-  echo "Claude Code is not signed in here. Run claude, then /login, and try again." >&2
+if ! check="$(claude -p "Reply with OK" --output-format text 2>&1)"; then
+  echo "Claude Code cannot run here: $check" >&2
+  echo "If it is not signed in, run claude, then /login. If a usage limit was hit, wait for the reset." >&2
   exit 1
 fi
 
