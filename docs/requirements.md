@@ -139,10 +139,10 @@ options `tests_dir` (default `tests`) and `pages_dir` (default `src/pages`). Cla
 them while editing (a `PreToolUse` hook) and CI can enforce them on every pull request with the
 bundled `guard.mjs`.
 
-- **REQ-GUARD-001:** No hard waits: `waitForTimeout`, `setTimeout` or a `sleep` helper. Wait for a
-  locator, a response or a web-first assertion instead.
+- **REQ-GUARD-001:** No hard waits: `waitForTimeout`, `setTimeout` (also from
+  `timers/promises`, under any name) or a `sleep` helper. Wait for a locator, a response or a web-first assertion instead.
 - **REQ-GUARD-002:** No skipped or focused tests: `.skip`, `.only` or `.fixme` on `test`, `it` or
-  `describe`.
+  `describe`, or `.skip` and `.fixme` on `testInfo` or `test.info()`.
 - **REQ-GUARD-003:** No hard-coded test data: no string literal passed to `fill`, `type`,
   `pressSequentially` or `selectOption` (building a list with `Array(n).fill(...)` is fine), and no
   absolute `http(s)://` URL. Values come from test data files or an API, and the base URL from
@@ -150,6 +150,8 @@ bundled `guard.mjs`.
 - **REQ-GUARD-004:** Locators in the tests folder go through page objects. Tests do not call
   `page.locator`, `page.getByTestId` or other `page.getBy…` methods directly.
 - **REQ-GUARD-005:** Lines that are comments are ignored, so a rule can be explained in a comment.
+  Text that only looks like a comment, such as `/*` inside the string `"src/*.ts"`, does not hide
+  the code after it.
 - **REQ-GUARD-006:** The hook blocks a Write, Edit or MultiEdit whose new text breaks a rule, and
   tells Claude which rule and line. Files outside the two folders are not checked. A file path is
   matched relative to the project root, and a folder matches at any depth (`tests/` also matches

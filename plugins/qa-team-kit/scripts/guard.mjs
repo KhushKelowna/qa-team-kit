@@ -27,12 +27,12 @@ function resolveFolders(args) {
 var CHECKS = [
   {
     rule: "REQ-GUARD-001",
-    pattern: /\bwaitForTimeout\s*\(|\bsetTimeout\s*\(|\bsleep\s*\(/,
+    pattern: /\bwaitForTimeout\s*\(|\bsetTimeout\s*\(|\bsleep\s*\(|["'](?:node:)?timers\/promises["']/,
     message: () => "Hard wait. Wait for a locator, a response or a web-first assertion instead."
   },
   {
     rule: "REQ-GUARD-002",
-    pattern: /\b(?:test|it|describe)(?:\.describe)?\.(?:skip|only|fixme)\b/,
+    pattern: /\b(?:test|it|describe)(?:\.describe)?\.(?:skip|only|fixme)\b|\b(?:testInfo|test\.info\(\))\.(?:skip|fixme)\b/,
     message: () => "Skipped or focused test. Fix the test or the app; do not hide it."
   },
   {
@@ -61,38 +61,82 @@ var isTestPath = (path, folders) => SOURCE_FILE.test(path) && inFolder(path, fol
 function isGuardedPath(path, folders = DEFAULT_FOLDERS) {
   return SOURCE_FILE.test(path) && (inFolder(path, folders.tests) || inFolder(path, folders.pages));
 }
-function codeLines(source) {
-  let inBlock = false;
-  return source.split(/\r?\n/).map((raw) => {
-    let line = raw;
-    if (inBlock) {
-      const end = line.indexOf("*/");
-      if (end === -1) return "";
-      inBlock = false;
-      line = line.slice(end + 2);
+var BEFORE_REGEX = /(?:^|[(,=:[!&|?{};>+*%~^-]|\b(?:return|typeof|case|await|yield))\s*$/;
+function withoutComments(source) {
+  let out = "";
+  let line = "";
+  const templates = [];
+  const keep = (text) => {
+    out += text;
+    const newline = text.lastIndexOf("\n");
+    line = newline === -1 ? line + text : text.slice(newline + 1);
+  };
+  const templateEnd = (from) => {
+    for (let j = from; j < source.length; j++) {
+      if (source[j] === "\\") j++;
+      else if (source[j] === "`") return j + 1;
+      else if (source.startsWith("${", j)) {
+        templates.push(0);
+        return j + 2;
+      }
     }
-    if (line.trim().startsWith("//")) return "";
-    const start = line.indexOf("/*");
-    if (start !== -1) {
-      const end = line.indexOf("*/", start + 2);
-      if (end === -1) inBlock = true;
-      line = line.slice(0, start) + (end === -1 ? "" : line.slice(end + 2));
+    return source.length;
+  };
+  let i = 0;
+  while (i < source.length) {
+    const rest = source.slice(i, i + 2);
+    const char = source.charAt(i);
+    let end = i + 1;
+    if (rest === "/*") {
+      const close = source.indexOf("*/", i + 2);
+      end = close === -1 ? source.length : close + 2;
+      keep(source.slice(i, end).replace(/[^\n]/g, ""));
+      i = end;
+      continue;
     }
-    return line;
-  });
+    if (rest === "//") {
+      const newline = source.indexOf("\n", i);
+      end = newline === -1 ? source.length : newline;
+      if (line.trim() !== "") keep(source.slice(i, end));
+      i = end;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      while (end < source.length && source[end] !== char && source[end] !== "\n") end += source[end] === "\\" ? 2 : 1;
+      if (source[end] === char) end++;
+    } else if (char === "`") {
+      end = templateEnd(i + 1);
+    } else if (char === "/" && BEFORE_REGEX.test(line)) {
+      const regex = /^\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//.exec(source.slice(i, i + 1e3));
+      if (regex) end = i + regex[0].length;
+    } else if (templates.length > 0 && (char === "{" || char === "}")) {
+      const depth = templates.pop() ?? 0;
+      if (char === "{") templates.push(depth + 1);
+      else if (depth > 0) templates.push(depth - 1);
+      else end = templateEnd(i + 1);
+    }
+    keep(source.slice(i, end));
+    i = end;
+  }
+  return out;
 }
 function checkSource(source, path, folders = DEFAULT_FOLDERS) {
   if (!isGuardedPath(path, folders)) return [];
   const inTests = isTestPath(path, folders);
   const violations = [];
-  codeLines(source).forEach((code, index) => {
-    for (const check of CHECKS) {
-      if (check.testsOnly && !inTests) continue;
-      if (check.pattern.test(code)) {
-        violations.push({ rule: check.rule, line: index + 1, text: code.trim(), message: check.message(folders) });
-      }
+  const code = withoutComments(source);
+  const lines = code.split("\n");
+  for (const check of CHECKS) {
+    if (check.testsOnly && !inTests) continue;
+    const seen = /* @__PURE__ */ new Set();
+    for (const match of code.matchAll(new RegExp(check.pattern, "g"))) {
+      const index = code.slice(0, match.index).split("\n").length - 1;
+      if (seen.has(index)) continue;
+      seen.add(index);
+      violations.push({ rule: check.rule, line: index + 1, text: (lines[index] ?? "").trim(), message: check.message(folders) });
     }
-  });
+  }
+  violations.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
   return violations;
 }
 function formatViolations(path, violations) {
